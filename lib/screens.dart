@@ -263,7 +263,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text('Golden Retriever • ID: 98109', style: TextStyle(color: Colors.grey))
+                    child: Text('Golden Retriever • Nº Chip: 98109', style: TextStyle(color: Colors.grey))
                   )
                 ]))
               ])),
