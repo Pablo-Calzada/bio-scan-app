@@ -263,7 +263,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text('Golden Retriever • Nº Chip: 98109', style: TextStyle(color: Colors.grey))
+                    child: Text('Golden Retriever • Nº Chip: 9810947', style: TextStyle(color: Colors.grey))
                   )
                 ]))
               ])),
@@ -333,15 +333,43 @@ class _FormularioPageState extends State<FormularioPage> {
   Widget build(BuildContext context) {
     final res = _calc;
     return Scaffold(
-      appBar: const BioScanAppBar(showSearch: false),
+      // --- APP CON FLECHA Y MENÚ A LA IZQUIERDA ---
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        // Damos espacio extra a la izquierda para que quepan 2 iconos
+        leadingWidth: 100, 
+        
+        // Creamos una fila para poner los dos botones juntos
+        leading: Row(
+          children: [
+            // 1. Botón ATRÁS
+            IconButton(
+              icon: const Icon(Icons.arrow_back, color: kGold),
+              onPressed: () => Navigator.pop(context), 
+            ),
+            // 2. Botón MENÚ
+            Builder(
+              builder: (context) => IconButton(
+                icon: const Icon(Icons.menu, color: kGold),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+            ),
+          ],
+        ),
+        
+        title: const Text("BIO-SCAN", style: TextStyle(color: kGold, fontWeight: FontWeight.bold, letterSpacing: 1)),
+        centerTitle: true,
+      ),
+      
       drawer: const BioScanDrawer(),
+      
       body: SingleChildScrollView(
         child: Center(child: Container(
           constraints: const BoxConstraints(maxWidth: 600), 
           padding: const EdgeInsets.all(30),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             
-            // --- HEADER RESPONSIVE OPTIMIZADO (Flexible + FittedBox) ---
+            // TITULO RESPONSIVE
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween, 
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -373,7 +401,7 @@ class _FormularioPageState extends State<FormularioPage> {
                 ),
               ],
             ),
-
+            
             const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(25),
@@ -464,7 +492,7 @@ class _SettingsPageState extends State<SettingsPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                "1. Uso de la Aplicación\nEl uso de Bio-Scan implica la aceptación total de las políticas de uso. Esta herramienta es un soporte para el diagnóstico veterinario, pero no sustituye el criterio profesional.",
+                "1. Uso de la Aplicación\nEl uso de Bio-Scan implica la aceptación total de las políticas de uso. Esta herramienta es un soporte para el diagnóstico veterinario, pero no sustituye el criterio profesional del facultativo.",
                 style: TextStyle(color: Colors.white),
               ),
               SizedBox(height: 15),
@@ -747,6 +775,86 @@ class _CartPageState extends State<CartPage> {
   }
 }
 
+// --- BÚSQUEDA ---
+class BioScanSearchDelegate extends SearchDelegate {
+  static List<String> searchHistory = [
+    "Max", "Luna", "Rocky", "Análisis Sangre", "Ecografía", "Dieta Renal", "Chequeo", "Vacunación"
+  ];
+
+  @override
+  ThemeData appBarTheme(BuildContext context) {
+    return Theme.of(context).copyWith(
+      scaffoldBackgroundColor: Colors.black,
+      appBarTheme: const AppBarTheme(backgroundColor: Colors.black, iconTheme: IconThemeData(color: kGold)),
+      inputDecorationTheme: const InputDecorationTheme(hintStyle: TextStyle(color: Colors.grey), border: InputBorder.none),
+      textTheme: const TextTheme(titleLarge: TextStyle(color: Colors.white, fontSize: 18)),
+    );
+  }
+
+  @override
+  List<Widget>? buildActions(BuildContext context) {
+    return [IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear, color: Colors.grey))];
+  }
+
+  @override
+  Widget? buildLeading(BuildContext context) {
+    return IconButton(onPressed: () => close(context, null), icon: const Icon(Icons.arrow_back, color: kGold));
+  }
+
+  @override
+  Widget buildResults(BuildContext context) {
+    if (query.trim().isNotEmpty && !searchHistory.contains(query)) {
+      searchHistory.insert(0, query);
+    }
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.search, size: 80, color: kGold),
+          const SizedBox(height: 20),
+          Text("Resultados para \"$query\"", style: const TextStyle(color: kGold, fontSize: 18, fontWeight: FontWeight.bold)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget buildSuggestions(BuildContext context) {
+    return StatefulBuilder(
+      builder: (context, setState) {
+        List<String> matchQuery = [];
+        for (var term in searchHistory) {
+          if (term.toLowerCase().contains(query.toLowerCase())) {
+            matchQuery.add(term);
+          }
+        }
+        return ListView.builder(
+          itemCount: matchQuery.length,
+          itemBuilder: (context, index) {
+            var result = matchQuery[index];
+            return ListTile(
+              leading: const Icon(Icons.history, color: Colors.grey),
+              title: Text(result, style: const TextStyle(color: Colors.white)),
+              trailing: IconButton(
+                icon: const Icon(Icons.close, color: Colors.grey, size: 20),
+                onPressed: () {
+                  searchHistory.remove(result);
+                  setState(() {}); 
+                },
+              ),
+              onTap: () {
+                query = result;
+                showResults(context);
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+// --- PASARELA DE PAGO ---
 class PaymentPage extends StatefulWidget {
   final double totalAmount;
   const PaymentPage({super.key, required this.totalAmount});
@@ -845,85 +953,6 @@ class _PaymentPageState extends State<PaymentPage> {
           ),
         ),
       ),
-    );
-  }
-}
-
-// --- DELEGADO DE BÚSQUEDA ---
-class BioScanSearchDelegate extends SearchDelegate {
-  static List<String> searchHistory = [
-    "Max", "Luna", "Rocky", "Análisis Sangre", "Ecografía", "Dieta Renal", "Chequeo", "Vacunación"
-  ];
-
-  @override
-  ThemeData appBarTheme(BuildContext context) {
-    return Theme.of(context).copyWith(
-      scaffoldBackgroundColor: Colors.black,
-      appBarTheme: const AppBarTheme(backgroundColor: Colors.black, iconTheme: IconThemeData(color: kGold)),
-      inputDecorationTheme: const InputDecorationTheme(hintStyle: TextStyle(color: Colors.grey), border: InputBorder.none),
-      textTheme: const TextTheme(titleLarge: TextStyle(color: Colors.white, fontSize: 18)),
-    );
-  }
-
-  @override
-  List<Widget>? buildActions(BuildContext context) {
-    return [IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear, color: Colors.grey))];
-  }
-
-  @override
-  Widget? buildLeading(BuildContext context) {
-    return IconButton(onPressed: () => close(context, null), icon: const Icon(Icons.arrow_back, color: kGold));
-  }
-
-  @override
-  Widget buildResults(BuildContext context) {
-    if (query.trim().isNotEmpty && !searchHistory.contains(query)) {
-      searchHistory.insert(0, query);
-    }
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.search, size: 80, color: kGold),
-          const SizedBox(height: 20),
-          Text("Resultados para \"$query\"", style: const TextStyle(color: kGold, fontSize: 18, fontWeight: FontWeight.bold)),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget buildSuggestions(BuildContext context) {
-    return StatefulBuilder(
-      builder: (context, setState) {
-        List<String> matchQuery = [];
-        for (var term in searchHistory) {
-          if (term.toLowerCase().contains(query.toLowerCase())) {
-            matchQuery.add(term);
-          }
-        }
-        return ListView.builder(
-          itemCount: matchQuery.length,
-          itemBuilder: (context, index) {
-            var result = matchQuery[index];
-            return ListTile(
-              leading: const Icon(Icons.history, color: Colors.grey),
-              title: Text(result, style: const TextStyle(color: Colors.white)),
-              trailing: IconButton(
-                icon: const Icon(Icons.close, color: Colors.grey, size: 20),
-                onPressed: () {
-                  searchHistory.remove(result);
-                  setState(() {}); 
-                },
-              ),
-              onTap: () {
-                query = result;
-                showResults(context);
-              },
-            );
-          },
-        );
-      },
     );
   }
 }
