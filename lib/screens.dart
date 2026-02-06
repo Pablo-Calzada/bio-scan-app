@@ -175,7 +175,7 @@ class HomePage extends StatelessWidget {
   }
 }
 
-// --- PANTALLA 2: ANÁLISIS VET ---
+// --- PANTALLA 2: ANÁLISIS VET (MODIFICADA: Menú + Flecha a la izquierda) ---
 class AnalisisVetPage extends StatefulWidget {
   const AnalisisVetPage({super.key});
   @override
@@ -245,8 +245,30 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const BioScanAppBar(showSearch: false),
+      // --- APPBAR CUSTOM CON FLECHA Y MENÚ A LA IZQUIERDA ---
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        leadingWidth: 100, // Espacio para los dos iconos
+        leading: Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.arrow_back, color: kGold),
+              onPressed: () => Navigator.pop(context), 
+            ),
+            Builder(
+              builder: (context) => IconButton(
+                icon: const Icon(Icons.menu, color: kGold),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+              ),
+            ),
+          ],
+        ),
+        title: const Text("BIO-SCAN", style: TextStyle(color: kGold, fontWeight: FontWeight.bold, letterSpacing: 1)),
+        centerTitle: true,
+      ),
       drawer: const BioScanDrawer(),
+      // -----------------------------------------------------
+
       body: SingleChildScrollView(
         child: Center(
           child: Container(
@@ -263,7 +285,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: Text('Golden Retriever • Nº Chip: 9810947', style: TextStyle(color: Colors.grey))
+                    child: Text('Golden Retriever • ID: 98109', style: TextStyle(color: Colors.grey))
                   )
                 ]))
               ])),
@@ -311,7 +333,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   }
 }
 
-// --- PANTALLA 3: FORMULARIO (CALCULADORA) ---
+// --- PANTALLA 3: FORMULARIO (CALCULADORA) - DISEÑO CONSOLIDADO ---
 class FormularioPage extends StatefulWidget {
   const FormularioPage({super.key});
   @override
@@ -333,21 +355,16 @@ class _FormularioPageState extends State<FormularioPage> {
   Widget build(BuildContext context) {
     final res = _calc;
     return Scaffold(
-      // --- APP CON FLECHA Y MENÚ A LA IZQUIERDA ---
+      // --- APPBAR CON FLECHA Y MENÚ A LA IZQUIERDA ---
       appBar: AppBar(
         backgroundColor: Colors.black,
-        // Damos espacio extra a la izquierda para que quepan 2 iconos
         leadingWidth: 100, 
-        
-        // Creamos una fila para poner los dos botones juntos
         leading: Row(
           children: [
-            // 1. Botón ATRÁS
             IconButton(
               icon: const Icon(Icons.arrow_back, color: kGold),
               onPressed: () => Navigator.pop(context), 
             ),
-            // 2. Botón MENÚ
             Builder(
               builder: (context) => IconButton(
                 icon: const Icon(Icons.menu, color: kGold),
@@ -356,13 +373,11 @@ class _FormularioPageState extends State<FormularioPage> {
             ),
           ],
         ),
-        
         title: const Text("BIO-SCAN", style: TextStyle(color: kGold, fontWeight: FontWeight.bold, letterSpacing: 1)),
         centerTitle: true,
       ),
-      
       drawer: const BioScanDrawer(),
-      
+      // ----------------------------------------------------
       body: SingleChildScrollView(
         child: Center(child: Container(
           constraints: const BoxConstraints(maxWidth: 600), 
@@ -775,7 +790,7 @@ class _CartPageState extends State<CartPage> {
   }
 }
 
-// --- BÚSQUEDA ---
+// --- DELEGADO DE BÚSQUEDA ---
 class BioScanSearchDelegate extends SearchDelegate {
   static List<String> searchHistory = [
     "Max", "Luna", "Rocky", "Análisis Sangre", "Ecografía", "Dieta Renal", "Chequeo", "Vacunación"
@@ -854,7 +869,7 @@ class BioScanSearchDelegate extends SearchDelegate {
   }
 }
 
-// --- PASARELA DE PAGO ---
+// --- NUEVA PÁGINA: PASARELA DE PAGO ---
 class PaymentPage extends StatefulWidget {
   final double totalAmount;
   const PaymentPage({super.key, required this.totalAmount});
