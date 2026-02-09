@@ -2,11 +2,9 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'package:flutter/material.dart' as material; // Alias para no confundir con widgets de PDF
+import 'package:flutter/material.dart' as material;
 
 class PdfGenerator {
-  
-  // Función principal que llamaremos desde la pantalla
   static Future<void> generarReporteNutricional({
     required double peso,
     required String actividad,
@@ -15,17 +13,24 @@ class PdfGenerator {
     required String coste,
   }) async {
     
-    // 1. Crear el documento PDF
+    // 1. CARGAMOS AMBAS FUENTES (Normal y Negrita)
+    final fontRegular = await PdfGoogleFonts.openSansRegular();
+    final fontBold = await PdfGoogleFonts.openSansBold();
+
     final pdf = pw.Document();
 
-    // 2. Definir colores corporativos (Gold & Black)
     final PdfColor kGold = PdfColor.fromInt(0xFFD4AF37);
     final PdfColor kDark = PdfColor.fromInt(0xFF1E1E1E);
 
-    // 3. Añadir una página
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
+
+        // 2. APLICAMOS AMBAS AL TEMA DEL DOCUMENTO
+        theme: pw.ThemeData.withFont(
+          base: fontRegular,
+          bold: fontBold,
+        ),
         build: (pw.Context context) {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -60,7 +65,7 @@ class PdfGenerator {
               ),
               pw.SizedBox(height: 30),
 
-              // --- RESULTADOS (Caja Principal) ---
+              // --- RESULTADOS ---
               pw.Center(child: pw.Text("PLAN NUTRICIONAL RECOMENDADO", style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))),
               pw.SizedBox(height: 10),
               
@@ -94,7 +99,6 @@ class PdfGenerator {
                   ]
                 )
               ),
-
               pw.Spacer(),
 
               // --- PIE DE PÁGINA ---
@@ -112,14 +116,12 @@ class PdfGenerator {
       ),
     );
 
-    // 4. Abrir la vista previa nativa del móvil (Android/iOS)
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'Plan_Nutricional_BioScan.pdf', // Nombre del archivo al guardar
+      name: 'Plan_Nutricional_BioScan.pdf',
     );
   }
 
-  // Helper para filas de texto
   static pw.Widget _filaDato(String label, String value) {
     return pw.Padding(
       padding: const pw.EdgeInsets.symmetric(vertical: 2),

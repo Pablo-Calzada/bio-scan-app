@@ -380,7 +380,7 @@ class _FormularioPageState extends State<FormularioPage> {
           padding: const EdgeInsets.all(30),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             
-            // TITULO RESPONSIVE
+            // TITULO
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween, 
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -427,7 +427,7 @@ class _FormularioPageState extends State<FormularioPage> {
                   ])),
                   if (MediaQuery.of(context).size.width > 600) Container(width: 1, height: 100, color: Colors.grey[700], margin: const EdgeInsets.symmetric(horizontal: 20)),
                   
-                  // --- ZONA DE RESULTADOS ---
+                  // ZONA DE RESULTADOS
                   Expanded(flex: 2, child: Container(
                     padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(15)),
                     child: Column(children: [
@@ -435,16 +435,18 @@ class _FormularioPageState extends State<FormularioPage> {
                       Text("${res['k']} kcal/día", style: const TextStyle(color: Colors.black87)),
                       const SizedBox(height: 5),
                       Text("Coste: ${res['p']}€ / día", style: const TextStyle(color: Colors.black, fontSize: 12)),
-                      const SizedBox(height: 10), 
                       
-                      // BOTÓN PDF
+                      const SizedBox(height: 10),
+                      
+                      // --- BOTÓN PDF CORREGIDO ---
                       SizedBox(
                         height: 35,
                         width: double.infinity,
                         child: ElevatedButton.icon(
                           onPressed: () {
                             PdfGenerator.generarReporteNutricional(
-                              peso: _peso,
+                              // AQUÍ ESTÁ EL CAMBIO: Redondeamos antes de enviar
+                              peso: double.parse(_peso.toStringAsFixed(2)), 
                               actividad: ["Sedentario", "Normal", "Activo"][_actividad],
                               kcal: res['k'],
                               gramos: res['g'],
