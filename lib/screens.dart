@@ -4,6 +4,7 @@ import 'package:flutter_application_1/widgets.dart';
 import 'dart:math';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_application_1/api_service.dart';
+import 'package:flutter_application_1/pdf_generator.dart';
 
 // --- PANTALLA 1: DASHBOARD (HOME) ---
 class HomePage extends StatelessWidget {
@@ -175,7 +176,7 @@ class HomePage extends StatelessWidget {
   }
 }
 
-// --- PANTALLA 2: ANÁLISIS VET (MODIFICADA: Menú + Flecha a la izquierda) ---
+// --- PANTALLA 2: ANÁLISIS VET ---
 class AnalisisVetPage extends StatefulWidget {
   const AnalisisVetPage({super.key});
   @override
@@ -245,10 +246,9 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // --- APPBAR CUSTOM CON FLECHA Y MENÚ A LA IZQUIERDA ---
       appBar: AppBar(
         backgroundColor: Colors.black,
-        leadingWidth: 100, // Espacio para los dos iconos
+        leadingWidth: 100,
         leading: Row(
           children: [
             IconButton(
@@ -267,8 +267,6 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
         centerTitle: true,
       ),
       drawer: const BioScanDrawer(),
-      // -----------------------------------------------------
-
       body: SingleChildScrollView(
         child: Center(
           child: Container(
@@ -333,7 +331,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   }
 }
 
-// --- PANTALLA 3: FORMULARIO (CALCULADORA) - DISEÑO CONSOLIDADO ---
+// --- PANTALLA 3: FORMULARIO (CALCULADORA) ---
 class FormularioPage extends StatefulWidget {
   const FormularioPage({super.key});
   @override
@@ -355,7 +353,6 @@ class _FormularioPageState extends State<FormularioPage> {
   Widget build(BuildContext context) {
     final res = _calc;
     return Scaffold(
-      // --- APPBAR CON FLECHA Y MENÚ A LA IZQUIERDA ---
       appBar: AppBar(
         backgroundColor: Colors.black,
         leadingWidth: 100, 
@@ -377,7 +374,6 @@ class _FormularioPageState extends State<FormularioPage> {
         centerTitle: true,
       ),
       drawer: const BioScanDrawer(),
-      // ----------------------------------------------------
       body: SingleChildScrollView(
         child: Center(child: Container(
           constraints: const BoxConstraints(maxWidth: 600), 
@@ -424,12 +420,14 @@ class _FormularioPageState extends State<FormularioPage> {
               child: Column(children: [
                 Row(children: [
                   Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text("Peso: ${_peso.toStringAsFixed(1)} kg", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                    Text("Peso: ${_peso.toStringAsFixed(2)} kg", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                     Slider(value: _peso, min: 2, max: 60, activeColor: kGold, onChanged: (v) => setState(() => _peso = v)),
                     const SizedBox(height: 10),
                     Row(children: ["Sedentario", "Normal", "Activo"].asMap().entries.map((e) => _buildActBtn(e.value, e.key)).toList()),
                   ])),
                   if (MediaQuery.of(context).size.width > 600) Container(width: 1, height: 100, color: Colors.grey[700], margin: const EdgeInsets.symmetric(horizontal: 20)),
+                  
+                  // --- ZONA DE RESULTADOS ---
                   Expanded(flex: 2, child: Container(
                     padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(15)),
                     child: Column(children: [
@@ -437,6 +435,32 @@ class _FormularioPageState extends State<FormularioPage> {
                       Text("${res['k']} kcal/día", style: const TextStyle(color: Colors.black87)),
                       const SizedBox(height: 5),
                       Text("Coste: ${res['p']}€ / día", style: const TextStyle(color: Colors.black, fontSize: 12)),
+                      const SizedBox(height: 10), 
+                      
+                      // BOTÓN PDF
+                      SizedBox(
+                        height: 35,
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            PdfGenerator.generarReporteNutricional(
+                              peso: _peso,
+                              actividad: ["Sedentario", "Normal", "Activo"][_actividad],
+                              kcal: res['k'],
+                              gramos: res['g'],
+                              coste: res['p'].toString()
+                            );
+                          },
+                          icon: const Icon(Icons.picture_as_pdf, size: 16, color: Colors.white),
+                          label: const Text("GENERAR PDF", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            padding: EdgeInsets.zero
+                          ),
+                        ),
+                      )
                     ]),
                   ))
                 ]),
@@ -869,7 +893,7 @@ class BioScanSearchDelegate extends SearchDelegate {
   }
 }
 
-// --- NUEVA PÁGINA: PASARELA DE PAGO ---
+// --- PÁGINA: PASARELA DE PAGO ---
 class PaymentPage extends StatefulWidget {
   final double totalAmount;
   const PaymentPage({super.key, required this.totalAmount});
