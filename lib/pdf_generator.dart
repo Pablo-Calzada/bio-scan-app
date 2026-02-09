@@ -5,6 +5,7 @@ import 'package:printing/printing.dart';
 import 'package:flutter/material.dart' as material;
 
 class PdfGenerator {
+  
   static Future<void> generarReporteNutricional({
     required double peso,
     required String actividad,
@@ -25,11 +26,10 @@ class PdfGenerator {
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
-
         // 2. APLICAMOS AMBAS AL TEMA DEL DOCUMENTO
         theme: pw.ThemeData.withFont(
           base: fontRegular,
-          bold: fontBold,
+          bold: fontBold, // <--- ESTO ES LA CLAVE DEL EURO
         ),
         build: (pw.Context context) {
           return pw.Column(
@@ -90,6 +90,7 @@ class PdfGenerator {
                           pw.Text("$kcal", style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
                           pw.Text("Kcal/día"),
                         ]),
+                        // AHORA SÍ SALDRÁ EL EURO PORQUE TENEMOS FUENTE BOLD
                         pw.Column(children: [
                           pw.Text("$coste €", style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
                           pw.Text("Coste estimado"),
@@ -99,6 +100,7 @@ class PdfGenerator {
                   ]
                 )
               ),
+
               pw.Spacer(),
 
               // --- PIE DE PÁGINA ---

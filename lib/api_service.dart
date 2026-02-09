@@ -1,11 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/data.dart';
-// Para detectar si es Web
 
 class ApiService {
-  
-  // Esta lógica elige la URL correcta automáticamente
   String get baseUrl {
   // Usamos tu IP real para que el móvil encuentre al ordenador
   return "http://192.168.1.107/api_bioscan/productos.php";
