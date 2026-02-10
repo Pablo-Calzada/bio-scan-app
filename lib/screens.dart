@@ -438,14 +438,13 @@ class _FormularioPageState extends State<FormularioPage> {
                       
                       const SizedBox(height: 10),
                       
-                      // --- BOTÓN PDF CORREGIDO ---
+                      // --- BOTÓN PDF ---
                       SizedBox(
                         height: 35,
                         width: double.infinity,
                         child: ElevatedButton.icon(
                           onPressed: () {
                             PdfGenerator.generarReporteNutricional(
-                              // AQUÍ ESTÁ EL CAMBIO: Redondeamos antes de enviar
                               peso: double.parse(_peso.toStringAsFixed(2)), 
                               actividad: ["Sedentario", "Normal", "Activo"][_actividad],
                               kcal: res['k'],
@@ -508,7 +507,7 @@ class _FormularioPageState extends State<FormularioPage> {
   }
 }
 
-// --- PANTALLAS SECUNDARIAS (SETTINGS) ---
+// --- PANTALLAS SECUNDARIAS ---
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
   @override
@@ -548,7 +547,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
   }
-
+  
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -895,7 +894,7 @@ class BioScanSearchDelegate extends SearchDelegate {
   }
 }
 
-// --- PÁGINA: PASARELA DE PAGO ---
+// --- PASARELA DE PAGO ---
 class PaymentPage extends StatefulWidget {
   final double totalAmount;
   const PaymentPage({super.key, required this.totalAmount});

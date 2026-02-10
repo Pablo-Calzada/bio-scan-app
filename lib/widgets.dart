@@ -89,13 +89,14 @@ class DashboardCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(icon, color: kGold, size: 28), // Icono ligeramente más pequeño
+          Icon(icon, color: kGold, size: 28),
           const SizedBox(height: 8),
           Text(
             value, 
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)
           ),
           const SizedBox(height: 4),
+          
           // 3. FittedBox evita que el texto salte de línea, lo encoge si es necesario
           FittedBox(
             fit: BoxFit.scaleDown,

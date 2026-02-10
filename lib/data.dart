@@ -20,7 +20,7 @@ class Product {
       name: json['nombre'] ?? 'Sin nombre', 
       description: json['descripcion'] ?? '',
       price: double.tryParse(json['precio'].toString()) ?? 0.0, 
-      icon: Icons.pets, // Icono por defecto (porque la BD no envía iconos)
+      icon: Icons.pets,
       isPrescription: json['es_receta'] == true || json['es_receta'] == 1,
     );
   }

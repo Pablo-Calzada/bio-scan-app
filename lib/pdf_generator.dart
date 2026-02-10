@@ -1,8 +1,6 @@
-import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
-import 'package:flutter/material.dart' as material;
 
 class PdfGenerator {
   
@@ -26,15 +24,17 @@ class PdfGenerator {
     pdf.addPage(
       pw.Page(
         pageFormat: PdfPageFormat.a4,
+
         // 2. APLICAMOS AMBAS AL TEMA DEL DOCUMENTO
         theme: pw.ThemeData.withFont(
           base: fontRegular,
-          bold: fontBold, // <--- ESTO ES LA CLAVE DEL EURO
+          bold: fontBold,
         ),
         build: (pw.Context context) {
           return pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
             children: [
+
               // --- CABECERA ---
               pw.Header(
                 level: 0,
@@ -90,7 +90,6 @@ class PdfGenerator {
                           pw.Text("$kcal", style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
                           pw.Text("Kcal/día"),
                         ]),
-                        // AHORA SÍ SALDRÁ EL EURO PORQUE TENEMOS FUENTE BOLD
                         pw.Column(children: [
                           pw.Text("$coste €", style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
                           pw.Text("Coste estimado"),

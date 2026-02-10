@@ -5,7 +5,7 @@ import 'package:flutter_application_1/data.dart';
 class ApiService {
   String get baseUrl {
   // Usamos tu IP real para que el móvil encuentre al ordenador
-  return "http://192.168.1.107/api_bioscan/productos.php";
+  return "http://192.168.1.106/api_bioscan/productos.php";
 }
 
   Future<List<Product>> getProductos() async {

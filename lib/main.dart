@@ -24,7 +24,7 @@ class BioScanApp extends StatelessWidget {
         return MaterialApp(
           title: 'Nutricione BIO-SCAN',
           debugShowCheckedModeBanner: false,
-          themeMode: ThemeMode.dark, // Siempre oscuro
+          themeMode: ThemeMode.dark,
 
           // CONFIGURACIÓN DEL TEMA
           darkTheme: ThemeData(
@@ -47,18 +47,14 @@ class BioScanApp extends StatelessWidget {
               iconTheme: IconThemeData(color: kGold),
               titleTextStyle: TextStyle(color: kGold, fontSize: 22, fontWeight: FontWeight.bold),
             ),
-
-            // --- AQUÍ ESTABA EL ERROR, YA CORREGIDO ---
             elevatedButtonTheme: ElevatedButtonThemeData(
               style: ElevatedButton.styleFrom(
                 backgroundColor: kGold,
                 foregroundColor: Colors.black,
-                // fontWeight va DENTRO de textStyle
                 textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               ),
             ),
-            
             inputDecorationTheme: InputDecorationTheme(
               filled: true,
               fillColor: const Color(0xFF2C2C2C),
@@ -67,7 +63,6 @@ class BioScanApp extends StatelessWidget {
               focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: const BorderSide(color: kGold)),
             ),
           ),
-          
           home: const HomePage(),
         );
       },
