@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_application_1/data.dart';
 import 'package:flutter_application_1/widgets.dart';
 import 'dart:math';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_application_1/api_service.dart';
 import 'package:flutter_application_1/pdf_generator.dart';
 
-// --- PANTALLA 1: ---
-// Pantalla principal que sirve como panel de control para el veterinario.
+// PANTALLA 1: DASHBOARD (HOME)
+// Pantalla de inicio de la app. Actúa como panel de control principal para 
+// el veterinario, mostrando estadísticas, citas y accesos rápidos.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
-  // Simulación visual de un escaneo biométrico.
-  // Muestra un diálogo de carga y luego redirige al perfil de la mascota.
+  // Muestra una animación simulando un escaneo biométrico.
+  // Bloquea la pantalla durante 3 segundos y luego navega al formulario de paciente.
   void _simularEscaneo(BuildContext context) {
     showDialog(
       context: context,
-      barrierDismissible: false,
+      barrierDismissible: false, // Evita que el usuario cierre el diálogo tocando fuera
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E1E1E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -35,9 +35,9 @@ class HomePage extends StatelessWidget {
       ),
     );
 
-    // Retraso artificial de 3 segundos para simular procesamiento
+    // Temporizador de 3 segundos antes de redirigir
     Future.delayed(const Duration(seconds: 3), () {
-      Navigator.pop(context); // Cierra el diálogo
+      Navigator.pop(context); // Cierra el diálogo de carga
       Navigator.push(context, MaterialPageRoute(builder: (c) => const AnalisisVetPage()));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("¡Escaneo completado con éxito!"), backgroundColor: Color(0xFFD4AF37))
@@ -54,22 +54,23 @@ class HomePage extends StatelessWidget {
         title: const Text("BIO-SCAN", style: TextStyle(color: kGold, fontWeight: FontWeight.bold, letterSpacing: 1)),
         centerTitle: true,
         actions: [
+          // Botón superior derecho para abrir el buscador global de la app
           IconButton(
             icon: const Icon(Icons.search, color: kGold),
             onPressed: () {
-              // Llama al buscador personalizado
               showSearch(context: context, delegate: BioScanSearchDelegate());
             },
           ),
           const SizedBox(width: 10),
         ],
       ),
-      drawer: const BioScanDrawer(), // Menú lateral definido en widgets.dart
+      drawer: const BioScanDrawer(), // Menú lateral deslizable
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(30.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, 
           children: [
+            // Título de bienvenida
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -78,7 +79,8 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 30),
-            // Fila de tarjetas con estadísticas rápidas
+            
+            // Fila de tarjetas con contadores de estadísticas (Pacientes, Escaneos, Dietas)
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -94,6 +96,7 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 40),
+            
             // Sección de Accesos Rápidos
             Center(
               child: Container(
@@ -105,9 +108,12 @@ class HomePage extends StatelessWidget {
                     const SizedBox(height: 15),
                     Row(
                       children: [
-                        Expanded(child: _buildQuickAccessBtn(context, "Perfil Mascota", Icons.monitor_heart, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AnalisisVetPage())))),
-                        const SizedBox(width: 15),
-                        Expanded(child: _buildQuickAccessBtn(context, "Calculadora", Icons.calculate, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const FormularioPage())))),
+                        // Botones con \n para forzar doble línea y mantener la misma altura visual
+                        Expanded(child: _buildQuickAccessBtn(context, "Nuevo\nPaciente", Icons.add_circle_outline, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AnalisisVetPage())))),
+                        const SizedBox(width: 10),
+                        Expanded(child: _buildQuickAccessBtn(context, "Mis\nPacientes", Icons.format_list_bulleted, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const MisPacientesPage(idUsuario: 1))))),
+                        const SizedBox(width: 10),
+                        Expanded(child: _buildQuickAccessBtn(context, "Calculadora\nNutricional", Icons.calculate, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const FormularioPage())))),
                       ],
                     ),
                   ],
@@ -115,6 +121,8 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 40),
+            
+            // Tarjeta grande para iniciar el escaneo
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -122,7 +130,8 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 40),
-            // Lista de próximas citas del día
+            
+            // Sección de agenda simulada
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -151,25 +160,26 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  // Construye un botón estilizado para el acceso rápido.
+  // Método auxiliar para construir los botones cuadrados del menú
   Widget _buildQuickAccessBtn(BuildContext context, String title, IconData icon, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 25, horizontal: 10),
+        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 5),
         decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(15), border: Border.all(color: kGold.withOpacity(0.5)), boxShadow: [BoxShadow(color: kGold.withOpacity(0.1), blurRadius: 10)]),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 40, color: kGold),
+            Icon(icon, size: 30, color: kGold),
             const SizedBox(height: 10),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 16)),
+            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13)),
           ],
         ),
       ),
     );
   }
 
-  // Tarjeta destacada para iniciar el escaneo Bio-Scan.
+  // Método auxiliar para la tarjeta destacada de escaneo
   Widget _buildHeroCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(30),
@@ -188,9 +198,8 @@ class HomePage extends StatelessWidget {
   }
 }
 
-// --- PANTALLA 2: PERFIL DE MASCOTA ---
-// Maneja la creación y edición del perfil de una mascota.
-// Incluye lógica condicional según si es perro o gato.
+// PANTALLA 2: PERFIL DE MASCOTA (FORMULARIO)
+// Recopila datos del animal y los envía a la base de datos PostgreSQL.
 class AnalisisVetPage extends StatefulWidget {
   const AnalisisVetPage({super.key});
   @override
@@ -198,44 +207,98 @@ class AnalisisVetPage extends StatefulWidget {
 }
 
 class _AnalisisVetPageState extends State<AnalisisVetPage> {
-  String? _selectedSpecies; // Almacena si se eligió 'perro' o 'gato'
+  String? _selectedSpecies; // Determina si estamos registrando un 'perro', 'gato' o 'huron'
 
-  // Estado del formulario
+  // --- CONTROLADORES Y VARIABLES DE ESTADO ---
+  final TextEditingController _nameController = TextEditingController(); 
   String _selectedBreed = 'Mestizo';
   int _birthYear = 2024;
   int _birthMonth = 1;
-  double _weight = 5.0;
+  double _weight = 15.0;
+  
+  // Enums inicializados en minúsculas para evitar errores con PostgreSQL
+  String _actividad = 'media'; 
   bool _isSterilized = false;
-  String _appetite = 'Normal';
-  String _stool = 'Ideal';
+  String _appetite = 'normal';
+  String _stool = 'ideal';
   String _selectedPathology = 'Ninguna';
+  
   final TextEditingController _allergyController = TextEditingController();
+  bool _isLoading = false; // Bloquea el botón de envío mientras se procesa la petición
 
   final List<String> _meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
+  // Catálogo estático de patologías disponibles
   final List<String> _patologiasOptions = [
     'Ninguna', 'Alergias/Intolerancias', 'Digestión sensible', 'Problemas de piel', 
     'Problemas articulares', 'Problemas dentales', 'Diabetes', 'Epilepsia', 
     'Hipotiroidismo', 'Síndrome de Cushing', 'Cristales (Estruvita)', 'Oxalato Cálcico'
   ];
 
-  // Devuelve la lista de razas basada en la especie seleccionada.
+  // Devuelve razas dinámicamente dependiendo de la especie elegida
   List<String> get _currentBreeds {
     if (_selectedSpecies == 'gato') {
       return ['Mestizo', 'Común Europeo', 'Siamés', 'Persa', 'Bengalí', 'Sphynx', 'Maine Coon'];
+    } else if (_selectedSpecies == 'huron') {
+      // --- CAMBIO APLICADO: 'Mestizo' es la primera opción ---
+      return ['Mestizo', 'Sable', 'Albino', 'Champagne', 'Blanco de ojos negros', 'Angora'];
     }
     return ['Mestizo', 'Labrador', 'Golden Retriever', 'Pastor Alemán', 'Bulldog', 'Chihuahua'];
   }
 
-  // Lógica dinámica para la imagen:
-  // Los gatos tienen una silueta fija, los perros cambian según el peso.
+  // Cambia el icono superior dinámicamente según la especie y el peso del animal
   String get _petImage {
-    if (_selectedSpecies == 'gato') {
-      return "https://cdn-icons-png.flaticon.com/512/616/616430.png";
+    if (_selectedSpecies == 'gato') return "https://cdn-icons-png.flaticon.com/512/616/616430.png";
+    if (_selectedSpecies == 'huron') return "https://cdn-icons-png.flaticon.com/512/1841/1841102.png"; // NUEVA SILUETA REAL HURÓN
+    
+    if (_weight < 12) return "https://cdn-icons-png.flaticon.com/512/194/194279.png";
+    if (_weight < 28) return "https://cdn-icons-png.flaticon.com/512/616/616554.png";
+    return "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
+  }
+
+  // Función principal para GUARDAR EL PERFIL en la base de datos
+  void _saveProfile() async {
+    // 1. Validaciones para no enviar un formulario vacío o sin especie
+    if (_selectedSpecies == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Error interno: Especie no seleccionada"), backgroundColor: Colors.red));
+        return;
+    }
+    if (_nameController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("El nombre de la mascota es obligatorio"), backgroundColor: Colors.red));
+      return;
+    }
+
+    // Activamos modo carga
+    setState(() => _isLoading = true);
+
+    // 2. Empaquetamos los datos como un mapa JSON
+    Map<String, dynamic> petData = {
+      "nombre": _nameController.text,
+      "raza": _selectedBreed,
+      "nacimiento_ano": _birthYear,
+      "nacimiento_mes": _birthMonth,
+      "peso_kg": _weight,
+      "actividad": _actividad,
+      "esterilizado": _isSterilized,
+      "apetito": _appetite,
+      "heces": _stool,
+      "patologias": _selectedPathology,
+      "alergias_detalle": _allergyController.text,
+    };
+
+    // 3. Enviamos los datos a la API (el backend sabrá qué archivo PHP usar según la especie)
+    final result = await ApiService().savePetProfile(petData, _selectedSpecies!);
+
+    // Desactivamos modo carga
+    setState(() => _isLoading = false);
+
+    // 4. Evaluamos la respuesta del servidor
+    if (result['status'] == 'success') {
+      String msg = _selectedSpecies == 'gato' ? "Perfil de gato guardado" : _selectedSpecies == 'huron' ? "Perfil de hurón guardado" : "Perfil de perro guardado";
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: kGold));
+      Navigator.pop(context); // Vuelve a la pantalla anterior
     } else {
-      if (_weight < 12) return "https://cdn-icons-png.flaticon.com/512/194/194279.png";
-      if (_weight < 28) return "https://cdn-icons-png.flaticon.com/512/616/616554.png";
-      return "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? "Error desconocido"), backgroundColor: Colors.red));
     }
   }
 
@@ -247,27 +310,24 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: kGold),
           onPressed: () {
-            // Si está en el formulario, vuelve a la selección de especie. Si no, sale de la pantalla.
-            if (_selectedSpecies != null) {
-              setState(() => _selectedSpecies = null);
-            } else {
-              Navigator.pop(context);
-            }
+            if (_selectedSpecies != null) setState(() => _selectedSpecies = null);
+            else Navigator.pop(context);
           }, 
         ),
         title: Text(_selectedSpecies == null ? "NUEVO PERFIL" : "PERFIL ${_selectedSpecies!.toUpperCase()}", style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
       drawer: const BioScanDrawer(),
+      // Muestra la selección de especies si es nulo, si no, muestra el formulario
       body: _selectedSpecies == null ? _buildSpeciesSelection() : _buildPetForm(),
     );
   }
 
-  // Paso 1: Interfaz para elegir entre Perro o Gato.
+  // Selector de Especies
   Widget _buildSpeciesSelection() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(30.0),
+        padding: const EdgeInsets.all(20.0),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -276,8 +336,10 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
             Row(
               children: [
                 Expanded(child: _speciesCard("PERRO", "https://cdn-icons-png.flaticon.com/512/2829/2829818.png", "perro")),
-                const SizedBox(width: 20),
+                const SizedBox(width: 10),
                 Expanded(child: _speciesCard("GATO", "https://cdn-icons-png.flaticon.com/512/616/616430.png", "gato")),
+                const SizedBox(width: 10),
+                Expanded(child: _speciesCard("HURÓN", "https://cdn-icons-png.flaticon.com/512/1841/1841102.png", "huron")),
               ],
             ),
           ],
@@ -286,98 +348,107 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
     );
   }
 
-  // Widget de tarjeta interactiva para seleccionar especie.
+  // Tarjeta interactiva para elegir la especie
   Widget _speciesCard(String label, String imageUrl, String species) {
     return InkWell(
       onTap: () => setState(() {
         _selectedSpecies = species;
-        _selectedBreed = 'Mestizo';
-        _weight = species == 'gato' ? 4.0 : 15.0; // Pesos por defecto razonables
+        // --- Asignamos 'Mestizo' de forma predeterminada para cualquier animal ---
+        _selectedBreed = 'Mestizo'; 
+        _weight = species == 'gato' ? 4.0 : (species == 'huron' ? 1.0 : 15.0); // Ajusta el peso inicial según la especie
       }),
       child: Container(
-        padding: const EdgeInsets.all(30),
+        padding: const EdgeInsets.symmetric(vertical: 25, horizontal: 10),
         decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: kGold.withOpacity(0.5))),
         child: Column(
           children: [
-            Image.network(imageUrl, height: 60, color: kGold),
+            Image.network(imageUrl, height: 45, color: kGold),
             const SizedBox(height: 15),
-            Text(label, style: const TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 18)),
+            Text(label, style: const TextStyle(color: kGold, fontWeight: FontWeight.bold, fontSize: 13)),
           ],
         ),
       ),
     );
   }
 
-  // Paso 2: Formulario detallado de la mascota.
+  // Formulario de datos clínicos
   Widget _buildPetForm() {
+    double maxWeight = _selectedSpecies == 'gato' ? 15 : (_selectedSpecies == 'huron' ? 5 : 80);
+
     return SingleChildScrollView(
       child: Center(
         child: Container(
           constraints: const BoxConstraints(maxWidth: 600), 
           padding: const EdgeInsets.all(30),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Center(
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 400),
-                height: 120,
-                child: Image.network(_petImage, color: kGold),
-              ),
-            ),
+            // Avatar animado en la cabecera
+            Center(child: AnimatedContainer(duration: const Duration(milliseconds: 400), height: 100, child: Image.network(_petImage, color: kGold))),
             const SizedBox(height: 30),
-            _label("Raza"),
-            DropdownButtonFormField<String>(
-              value: _selectedBreed,
-              dropdownColor: kCardBg,
-              decoration: _decor(Icons.pets),
-              items: _currentBreeds.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(),
-              onChanged: (v) => setState(() => _selectedBreed = v!),
+            
+            // Entrada de Nombre
+            TextField(
+              controller: _nameController,
+              style: const TextStyle(color: Colors.white),
+              decoration: _decor(Icons.pets).copyWith(labelText: "Nombre del paciente", hintText: "Ej. Toby"),
             ),
             const SizedBox(height: 20),
-            _label("Fecha de nacimiento"),
-            Row(children: [
-              Expanded(child: _buildYearDropdown()),
-              const SizedBox(width: 15),
-              Expanded(child: _buildMonthDropdown()),
-            ]),
+
+            // Dropdown de Raza
+            _label("Raza"),
+            DropdownButtonFormField<String>(value: _selectedBreed, dropdownColor: kCardBg, decoration: _decor(Icons.category), items: _currentBreeds.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => _selectedBreed = v!)),
             const SizedBox(height: 20),
+            
+            // Fila de Fecha de Nacimiento (Año y Mes)
+            _label("Fecha de nacimiento"),
+            Row(children: [Expanded(child: _buildYearDropdown()), const SizedBox(width: 15), Expanded(child: _buildMonthDropdown())]),
+            const SizedBox(height: 20),
+            
+            // Slider de Peso (varía el máximo según la especie)
             _label("Peso actual: ${_weight.toStringAsFixed(1)} kg"),
             Slider(
-              value: _weight, min: 1, max: _selectedSpecies == 'gato' ? 15 : 80,
-              activeColor: kGold,
-              onChanged: (v) => setState(() => _weight = v),
+              value: _weight, 
+              min: 0.5, 
+              max: maxWeight, 
+              activeColor: kGold, 
+              onChanged: (v) => setState(() => _weight = v)
             ),
             const SizedBox(height: 10),
+            
+            // Switch de Esterilización
             _toggleCard("¿Está esterilizado/a?", _isSterilized, (v) => setState(() => _isSterilized = v)),
             const SizedBox(height: 20),
+
+            // Dropdown de Actividad
+            _label("Nivel de actividad física"),
+            DropdownButtonFormField<String>(value: _actividad, dropdownColor: kCardBg, decoration: _decor(Icons.directions_run), items: ['alta', 'media', 'baja'].map((a) => DropdownMenuItem(value: a, child: Text(a))).toList(), onChanged: (v) => setState(() => _actividad = v!)),
+            const SizedBox(height: 20),
+
+            // Fila Apetito y Heces (Valores exactos para la Base de Datos)
             Row(children: [
-              Expanded(child: _simpleDrop("Apetito", _appetite, ['Glotón', 'Normal', 'Caprichoso'], (v) => setState(() => _appetite = v!))),
+              Expanded(child: _simpleDrop("Apetito", _appetite, ['comisqui', 'normal', 'gloton'], (v) => setState(() => _appetite = v!))),
               const SizedBox(width: 15),
-              Expanded(child: _simpleDrop("Heces", _stool, ['Líquida', 'Blanda', 'Ideal', 'Estreñido'], (v) => setState(() => _stool = v!))),
+              Expanded(child: _simpleDrop("Heces", _stool, ['estrenido', 'ideal', 'blanda', 'liquida'], (v) => setState(() => _stool = v!))),
             ]),
             const SizedBox(height: 25),
+            
+            // Patologías
             _label("Patologías detectadas"),
-            DropdownButtonFormField<String>(
-              value: _selectedPathology,
-              dropdownColor: kCardBg,
-              decoration: _decor(Icons.medical_services),
-              items: _patologiasOptions.map((p) => DropdownMenuItem(value: p, child: Text(p, style: const TextStyle(fontSize: 13)))).toList(),
-              onChanged: (v) => setState(() => _selectedPathology = v!),
-            ),
-            // Campo extra si se seleccionan alergias
+            DropdownButtonFormField<String>(value: _selectedPathology, dropdownColor: kCardBg, decoration: _decor(Icons.medical_services), items: _patologiasOptions.map((p) => DropdownMenuItem(value: p, child: Text(p, style: const TextStyle(fontSize: 13)))).toList(), onChanged: (v) => setState(() => _selectedPathology = v!)),
+            
+            // Si elige Alergias, aparece un campo extra para especificarlas
             if (_selectedPathology == 'Alergias/Intolerancias') ...[
               const SizedBox(height: 15),
-              TextField(
-                controller: _allergyController,
-                style: const TextStyle(color: Colors.white),
-                decoration: _decor(Icons.warning).copyWith(labelText: "Especificar alergia", hintText: "Ej: Pollo, Ácaros..."),
-              ),
+              TextField(controller: _allergyController, style: const TextStyle(color: Colors.white), decoration: _decor(Icons.warning).copyWith(labelText: "Especificar alergia", hintText: "Ej: Pollo, Ácaros...")),
             ],
+            
             const SizedBox(height: 40),
+            
+            // Botón de Envío
             SizedBox(
               width: double.infinity, height: 55,
               child: ElevatedButton(
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Perfil actualizado correctamente"), backgroundColor: kGold)),
-                child: const Text("ACTUALIZAR PERFIL EN DB", style: TextStyle(fontWeight: FontWeight.bold)),
+                onPressed: _isLoading ? null : _saveProfile,
+                child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : const Text("ACTUALIZAR PERFIL EN DB", style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             )
           ]),
@@ -386,40 +457,17 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
     );
   }
 
-  // Métodos auxiliares de diseño de widgets para el formulario
+  // --- MÉTODOS CORTOS PARA CONSTRUCCIÓN DE UI ---
   Widget _label(String t) => Padding(padding: const EdgeInsets.only(bottom: 8, left: 4), child: Text(t, style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)));
   InputDecoration _decor(IconData i) => InputDecoration(prefixIcon: Icon(i, color: kGold), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)));
-
-  Widget _buildYearDropdown() => DropdownButtonFormField<int>(
-    value: _birthYear, 
-    dropdownColor: kCardBg, 
-    decoration: _decor(Icons.calendar_today).copyWith(labelText: "Año"),
-    items: List.generate(20, (i) => 2026 - i).map((y) => DropdownMenuItem(value: y, child: Text(y.toString(), style: const TextStyle(fontSize: 14)))).toList(),
-    onChanged: (v) => setState(() => _birthYear = v!),
-  );
-
-  Widget _buildMonthDropdown() => DropdownButtonFormField<int>(
-    value: _birthMonth, 
-    dropdownColor: kCardBg, 
-    decoration: _decor(Icons.access_time).copyWith(labelText: "Mes"),
-    items: List.generate(12, (i) => i + 1).map((m) => DropdownMenuItem(value: m, child: Text(_meses[m - 1], style: const TextStyle(fontSize: 14)))).toList(),
-    onChanged: (v) => setState(() => _birthMonth = v!),
-  );
-
-  Widget _toggleCard(String t, bool val, Function(bool) fn) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 5),
-    decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(12)),
-    child: SwitchListTile(title: Text(t, style: const TextStyle(color: Colors.white, fontSize: 14)), value: val, activeColor: kGold, onChanged: fn),
-  );
-
-  Widget _simpleDrop(String l, String v, List<String> opts, Function(String?) fn) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(l, style: const TextStyle(color: Colors.grey, fontSize: 11)),
-    DropdownButtonFormField<String>(value: v, dropdownColor: kCardBg, items: opts.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13)))).toList(), onChanged: fn),
-  ]);
+  Widget _buildYearDropdown() => DropdownButtonFormField<int>(value: _birthYear, dropdownColor: kCardBg, decoration: _decor(Icons.calendar_today).copyWith(labelText: "Año"), items: List.generate(20, (i) => 2026 - i).map((y) => DropdownMenuItem(value: y, child: Text(y.toString(), style: const TextStyle(fontSize: 14)))).toList(), onChanged: (v) => setState(() => _birthYear = v!));
+  Widget _buildMonthDropdown() => DropdownButtonFormField<int>(value: _birthMonth, dropdownColor: kCardBg, decoration: _decor(Icons.access_time).copyWith(labelText: "Mes"), items: List.generate(12, (i) => i + 1).map((m) => DropdownMenuItem(value: m, child: Text(_meses[m - 1], style: const TextStyle(fontSize: 14)))).toList(), onChanged: (v) => setState(() => _birthMonth = v!));
+  Widget _toggleCard(String t, bool val, Function(bool) fn) => Container(padding: const EdgeInsets.symmetric(horizontal: 5), decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(12)), child: SwitchListTile(title: Text(t, style: const TextStyle(color: Colors.white, fontSize: 14)), value: val, activeThumbColor: kGold, onChanged: fn));
+  Widget _simpleDrop(String l, String v, List<String> opts, Function(String?) fn) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: const TextStyle(color: Colors.grey, fontSize: 11)), DropdownButtonFormField<String>(value: v, dropdownColor: kCardBg, items: opts.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13)))).toList(), onChanged: fn)]);
 }
 
-// --- PANTALLA 3: CALCULADORA NUTRICIONAL ---
-// Permite calcular las calorías y ración diaria recomendada.
+// PANTALLA 3: CALCULADORA NUTRICIONAL
+// Interfaz para estimar requerimientos calóricos (RER) y generar PDF.
 class FormularioPage extends StatefulWidget {
   const FormularioPage({super.key});
   @override
@@ -430,14 +478,11 @@ class _FormularioPageState extends State<FormularioPage> {
   double _peso = 32.5;
   int _actividad = 1; // 0: Sedentario, 1: Normal, 2: Activo
 
-  // Realiza los cálculos matemáticos basados en el peso y nivel de actividad.
+  // Algoritmo matemático que calcula las calorías instantáneamente
   Map<String, dynamic> get _calc {
-    // RER (Resting Energy Requirement)
-    double rer = 70 * pow(_peso, 0.75).toDouble();
-    // kcal diarias según factor de actividad
-    double kcal = rer * [1.2, 1.5, 1.8][_actividad];
-    // Ración estimada en gramos (asumiendo dieta estándar de 3.5 kcal/g)
-    double gr = kcal / 3.5;
+    double rer = 70 * pow(_peso, 0.75).toDouble(); // RER Base
+    double kcal = rer * [1.2, 1.5, 1.8][_actividad]; // Multiplicador
+    double gr = kcal / 3.5; // Estimación de gramos
     return {'k': kcal.round(), 'g': gr.round(), 'p': (gr * 0.015).toStringAsFixed(2)};
   }
 
@@ -467,6 +512,7 @@ class _FormularioPageState extends State<FormularioPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween, 
               children: [
                 const Text('Calculadora Nutricional', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
+                // Botón rápido para ir al perfil
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: TextButton.icon(
@@ -479,26 +525,27 @@ class _FormularioPageState extends State<FormularioPage> {
               ],
             ),
             const SizedBox(height: 20),
-            // Panel de control de peso y actividad
             Container(
               padding: const EdgeInsets.all(25),
               decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(20)),
               child: Row(children: [
+                // Columna izquierda: Selectores
                 Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text("Peso: ${_peso.toStringAsFixed(2)} kg", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                   Slider(value: _peso, min: 2, max: 60, activeColor: kGold, onChanged: (v) => setState(() => _peso = v)),
                   const SizedBox(height: 10),
+                  // Selectores de actividad
                   Row(children: ["Sedentario", "Normal", "Activo"].asMap().entries.map((e) => _buildActBtn(e.value, e.key)).toList()),
                 ])),
                 const SizedBox(width: 20),
-                // Resultado del cálculo
+                // Columna derecha: Resultados y botón PDF
                 Expanded(flex: 2, child: Container(
                   padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(15)),
                   child: Column(children: [
                     Text("${res['g']}g", style: const TextStyle(color: Colors.black, fontSize: 32, fontWeight: FontWeight.bold)),
                     Text("${res['k']} kcal/día", style: const TextStyle(color: Colors.black87)),
                     const SizedBox(height: 10),
-                    // Llama al generador de PDF definido externamente
+                    // Llama a la clase PdfGenerator para crear el informe
                     ElevatedButton(
                       onPressed: () => PdfGenerator.generarReporteNutricional(peso: _peso, actividad: ["Sedentario", "Normal", "Activo"][_actividad], kcal: res['k'], gramos: res['g'], coste: res['p'].toString()),
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.black, padding: EdgeInsets.zero),
@@ -516,7 +563,7 @@ class _FormularioPageState extends State<FormularioPage> {
     );
   }
 
-  // Botón de selección de actividad física.
+  // Selector interactivo de actividad
   Widget _buildActBtn(String label, int index) {
     bool s = _actividad == index;
     return Expanded(child: GestureDetector(
@@ -525,7 +572,7 @@ class _FormularioPageState extends State<FormularioPage> {
     ));
   }
 
-  // Enlaces a los catálogos de productos.
+  // Tarjetas inferiores para ir a la tienda
   Widget _buildMenuCards(BuildContext context) {
     return Column(children: [
       MenuOptionCard(title: 'Menús Diarios', subtitle: 'Mantenimiento', desc: 'Envío estándar.', icon: Icons.home_filled, isWide: false, onAction: () => Navigator.push(context, MaterialPageRoute(builder: (c) => CatalogPage(title: "Catálogo General", themeColor: kGold, products: catalogoDiario)))),
@@ -535,8 +582,8 @@ class _FormularioPageState extends State<FormularioPage> {
   }
 }
 
-// --- CATALOGO ---
-// Muestra la lista de productos obtenidos desde la base de datos (XAMPP).
+// PANTALLAS DE E-COMMERCE: CATÁLOGO DE INGREDIENTES Y PRODUCTOS
+// Descarga lista de artículos mediante HTTP GET a la BD de PostgreSQL.
 class CatalogPage extends StatefulWidget {
   final String title;
   final Color themeColor;
@@ -547,7 +594,7 @@ class CatalogPage extends StatefulWidget {
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  String _query = ""; // Filtro de búsqueda
+  String _query = ""; // Almacena el texto introducido en el buscador local
   final ApiService _api = ApiService();
 
   @override
@@ -560,38 +607,142 @@ class _CatalogPageState extends State<CatalogPage> {
         label: Text("Cesta: ${globalCart.length}", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold))
       ),
       body: Column(children: [
+        // Buscador
         Padding(padding: const EdgeInsets.all(20), child: TextField(onChanged: (v) => setState(() => _query = v), decoration: const InputDecoration(hintText: "Buscar...", prefixIcon: Icon(Icons.search)))),
         Expanded(
-          // Uso de FutureBuilder para conectar con el backend asíncronamente
+          // FutureBuilder espera a que lleguen los productos desde PHP
           child: FutureBuilder<List<Product>>(
             future: _api.getProductos(),
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
               if (snap.hasError) return Center(child: Text("Error: ${snap.error}"));
-              // Filtro local del catálogo basado en el texto introducido
+              
+              // Filtro local basado en la búsqueda
               final list = (snap.data ?? []).where((p) => p.name.toLowerCase().contains(_query.toLowerCase())).toList();
-              return GridView.builder(padding: const EdgeInsets.all(20), gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 0.8, crossAxisSpacing: 10, mainAxisSpacing: 10), itemCount: list.length, itemBuilder: (c, i) => _buildCard(list[i]));
+              
+              return GridView.builder(
+                padding: const EdgeInsets.all(20), 
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2, 
+                  childAspectRatio: 0.75, 
+                  crossAxisSpacing: 10, 
+                  mainAxisSpacing: 10
+                ), 
+                itemCount: list.length, 
+                // Invocamos el widget independiente _ProductCard
+                itemBuilder: (c, i) => _ProductCard(
+                  product: list[i],
+                  themeColor: widget.themeColor,
+                  onAdd: () => setState(() => globalCart.add(list[i]))
+                )
+              );
             }
           ),
         )
       ]),
     );
   }
-
-  // Construye cada tarjeta de producto.
-  Widget _buildCard(Product p) => Container(
-    decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(15)),
-    child: Column(children: [
-      Expanded(child: Icon(p.icon, size: 40, color: widget.themeColor)),
-      Text(p.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-      Text("${p.price}€"),
-      IconButton(icon: const Icon(Icons.add_shopping_cart), onPressed: () => setState(() => globalCart.add(p)))
-    ]),
-  );
 }
 
-// --- CESTA MEJORADA ---
-// Gestión de los artículos seleccionados con agrupación por cantidad.
+// --- TARJETA DE PRODUCTO INDIVIDUAL ---
+// Se separa en un StatefulWidget para que el cajetín de porcentaje (%) no pierda 
+// el texto que el usuario escribe cuando se hace scroll hacia abajo.
+class _ProductCard extends StatefulWidget {
+  final Product product;
+  final Color themeColor;
+  final VoidCallback onAdd;
+
+  const _ProductCard({required this.product, required this.themeColor, required this.onAdd});
+
+  @override
+  State<_ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<_ProductCard> {
+  // Controlador para atrapar el número (%) que el usuario escribe
+  final TextEditingController _pctCtrl = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(15)),
+      child: Column(
+        children: [
+          const SizedBox(height: 15),
+          Expanded(child: Icon(widget.product.icon, size: 40, color: widget.themeColor)),
+          const SizedBox(height: 5),
+          Text(widget.product.name, style: const TextStyle(fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+          Text("${widget.product.price}€", style: const TextStyle(color: Colors.grey, fontSize: 12)),
+          const SizedBox(height: 10),
+          
+          // INPUT DE PORCENTAJE + BOTÓN DE AÑADIR
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 35, 
+                    child: TextField(
+                      controller: _pctCtrl,
+                      keyboardType: TextInputType.number, 
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: "%",
+                        hintStyle: const TextStyle(color: Colors.grey),
+                        contentPadding: EdgeInsets.zero,
+                        filled: true,
+                        fillColor: Colors.black45, 
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8), 
+                Container(
+                  height: 35,
+                  width: 35,
+                  decoration: BoxDecoration(
+                    color: widget.themeColor.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    icon: Icon(Icons.add_shopping_cart, size: 18, color: widget.themeColor),
+                    onPressed: () {
+                      // Acción de añadir a la cesta global
+                      widget.onAdd();
+                      
+                      // Mostramos un mensajito "snack" confirmando lo que se ha añadido
+                      String pct = _pctCtrl.text.isNotEmpty ? _pctCtrl.text : "0";
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text("Añadido $pct% de ${widget.product.name}"), 
+                          backgroundColor: widget.themeColor,
+                          duration: const Duration(seconds: 1),
+                        )
+                      );
+                      
+                      // Limpiamos el cajetín para dejarlo libre para la siguiente inserción
+                      _pctCtrl.clear(); 
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// CARRO DE LA COMPRA / CESTA
+// Agrupa los productos seleccionados y calcula el total.
 class CartPage extends StatefulWidget {
   final List<Product> cartItems;
   final Color themeColor;
@@ -601,8 +752,7 @@ class CartPage extends StatefulWidget {
 }
 
 class _CartPageState extends State<CartPage> {
-  
-  // Añade o elimina unidades del carrito global.
+  // Función para aumentar o disminuir cantidades
   void _updateQuantity(Product product, bool increment) {
     setState(() {
       if (increment) {
@@ -615,7 +765,7 @@ class _CartPageState extends State<CartPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Agrupa los productos por nombre para mostrar cantidades unificadas
+    // Agrupa los productos repetidos (ej: Si hay 3 "Pollo", muestra cantidad 3 en vez de 3 filas)
     Map<String, int> quantities = {};
     Map<String, Product> uniqueProducts = {};
 
@@ -669,6 +819,7 @@ class _CartPageState extends State<CartPage> {
                                 ],
                               ),
                             ),
+                            // Botones de suma/resta
                             Row(
                               children: [
                                 _qtyButton(Icons.remove, () => _updateQuantity(product, false)),
@@ -683,6 +834,7 @@ class _CartPageState extends State<CartPage> {
                             IconButton(
                               icon: const Icon(Icons.delete_outline, color: Colors.red),
                               onPressed: () {
+                                // Borra todos los ítems de este tipo
                                 setState(() => widget.cartItems.removeWhere((p) => p.name == product.name));
                               },
                             )
@@ -693,7 +845,7 @@ class _CartPageState extends State<CartPage> {
                   },
                 ),
               ),
-              // Resumen final y botón de pago
+              // Panel inferior fijo con el total y el botón de Pagar
               Container(
                 padding: const EdgeInsets.all(30),
                 decoration: BoxDecoration(color: kCardBg, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 20)]),
@@ -736,8 +888,8 @@ class _CartPageState extends State<CartPage> {
   }
 }
 
-// --- PASARELA DE PAGO ---
-// Simula el proceso final de transacción.
+// PASARELA DE PAGO
+// Escenifica el cobro y vacía el carrito global al tener éxito.
 class PaymentPage extends StatefulWidget {
   final double totalAmount;
   const PaymentPage({super.key, required this.totalAmount});
@@ -747,11 +899,12 @@ class PaymentPage extends StatefulWidget {
 
 class _PaymentPageState extends State<PaymentPage> {
   bool _isLoading = false;
+
   void _processPayment() {
     setState(() => _isLoading = true);
     Future.delayed(const Duration(seconds: 2), () {
       setState(() => _isLoading = false);
-      globalCart.clear();
+      globalCart.clear(); // Limpiamos la cesta tras cobrar
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -787,8 +940,8 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 }
 
-// --- BUSCADOR ---
-// Delegado para manejar la búsqueda global dentro de la aplicación.
+// BUSCADOR DE APLICACIÓN
+// Delegado nativo para la barra de búsqueda de Flutter.
 class BioScanSearchDelegate extends SearchDelegate {
   @override
   List<Widget>? buildActions(BuildContext context) => [IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear))];
@@ -800,8 +953,8 @@ class BioScanSearchDelegate extends SearchDelegate {
   Widget buildSuggestions(BuildContext context) => const SizedBox();
 }
 
-// --- PANTALLAS DE CONFIGURACIÓN Y SOPORTE ---
-// Maneja las preferencias del usuario y la edición del perfil del veterinario.
+// PANTALLAS ADMINISTRATIVAS: AJUSTES Y SOPORTE
+// Configuración de usuario y vista de reportes de fallos.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
   @override
@@ -851,7 +1004,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 const Text("Cuenta", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kGold)),
                 const SizedBox(height: 10),
                 
-                // Opción para abrir el formulario de registro de nuevos usuarios
+                // Botón destacado para la creación de nuevos usuarios veterinarios
                 Card(
                   color: kCardBg, elevation: 0, margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
@@ -885,6 +1038,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
+  // --- MÉTODOS AUXILIARES DE DISEÑO DE SETTINGS ---
   Widget _buildInput(String label, String initValue, {bool isPassword = false}) {
     return TextFormField(initialValue: initValue, obscureText: isPassword, style: const TextStyle(color: Colors.white), decoration: InputDecoration(labelText: label, labelStyle: const TextStyle(color: Colors.grey), enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Colors.grey)), focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: kGold)), filled: true, fillColor: Colors.white10));
   }
@@ -898,7 +1052,6 @@ class _SettingsPageState extends State<SettingsPage> {
   }
 }
 
-// Pantalla para enviar tickets de ayuda al equipo técnico.
 class SupportPage extends StatelessWidget {
   const SupportPage({super.key});
   @override
@@ -942,8 +1095,8 @@ class SupportPage extends StatelessWidget {
   }
 }
 
-// --- NUEVA PANTALLA DE REGISTRO ---
-// Maneja la creación de nuevos usuarios en la base de datos PostgreSQL.
+// PANTALLA DE REGISTRO DE USUARIOS VETERINARIOS
+// Conecta con save_user.php para guardar a un médico en BD.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
   @override
@@ -953,7 +1106,7 @@ class RegisterPage extends StatefulWidget {
 class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   
-  // Controladores de texto para capturar la entrada del usuario
+  // Controladores que extraen el texto introducido
   final TextEditingController _nomCtrl = TextEditingController();
   final TextEditingController _ape1Ctrl = TextEditingController();
   final TextEditingController _ape2Ctrl = TextEditingController();
@@ -961,16 +1114,16 @@ class _RegisterPageState extends State<RegisterPage> {
   final TextEditingController _passCtrl = TextEditingController();
   final TextEditingController _dniCtrl = TextEditingController(); 
   
-  bool _isLoading = false;
+  bool _isLoading = false; 
 
-  // Valida el formulario y envía los datos al ApiService.
+  // Función que procesa el registro y llama a la API
   void _register() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) return; // Valida que los campos no estén vacíos
     
     setState(() => _isLoading = true);
     final api = ApiService();
     
-    // Llama al servidor enviando los datos para la tabla de usuarios
+    // Llamada HTTP enviando los campos a save_user.php
     final result = await api.registerUser(
       _nomCtrl.text, 
       _emailCtrl.text, 
@@ -984,12 +1137,12 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if (!mounted) return;
 
-    // Lógica de respuesta basada en el JSON devuelto por PHP
     if (result['status'] == 'success') {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Usuario creado con éxito"), backgroundColor: kGold));
       Navigator.pop(context);
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? "Error"), backgroundColor: Colors.red));
+      // Si la BD rebota el intento (por ejemplo, DNI duplicado), lo avisa aquí
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? "Error de servidor"), backgroundColor: Colors.red));
     }
   }
 
@@ -1037,7 +1190,6 @@ class _RegisterPageState extends State<RegisterPage> {
     );
   }
 
-  // Campo de entrada reutilizable con validación.
   Widget _input(String label, TextEditingController ctrl, IconData icon, {bool isPass = false}) {
     return TextFormField(
       controller: ctrl,
@@ -1051,6 +1203,134 @@ class _RegisterPageState extends State<RegisterPage> {
         fillColor: kCardBg
       ),
       validator: (v) => v!.isEmpty ? "Campo requerido" : null
+    );
+  }
+}
+
+// PANTALLA: MIS PACIENTES (HISTORIAL MEJORADO)
+// Visualiza perros, gatos y hurones unidos desde la BD con iconos y colores dinámicos.
+class MisPacientesPage extends StatefulWidget {
+  final int idUsuario;
+  const MisPacientesPage({super.key, required this.idUsuario});
+
+  @override
+  State<MisPacientesPage> createState() => _MisPacientesPageState();
+}
+
+class _MisPacientesPageState extends State<MisPacientesPage> {
+  final ApiService _api = ApiService();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Mis Pacientes", style: TextStyle(color: kGold)),
+        backgroundColor: Colors.black,
+        iconTheme: const IconThemeData(color: kGold),
+      ),
+      body: FutureBuilder<List<dynamic>>(
+        // Petición asincrónica a PostgreSQL (espera la unión de tablas de especies)
+        future: _api.getPerrosPorUsuario(widget.idUsuario),
+        builder: (context, snapshot) {
+          // Mientras carga, muestra un círculo girando
+          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: kGold));
+          // Si falla la conexión, avisa del error
+          if (snapshot.hasError) return Center(child: Text("Error: ${snapshot.error}", style: const TextStyle(color: Colors.white)));
+
+          final pacientes = snapshot.data ?? [];
+          // Si la BD devuelve una lista vacía
+          if (pacientes.isEmpty) return const Center(child: Text("Aún no tienes mascotas registradas.", style: TextStyle(color: Colors.grey, fontSize: 18)));
+
+          // Construimos el historial en tarjetas scrolleables
+          return ListView.builder(
+            padding: const EdgeInsets.all(20),
+            itemCount: pacientes.length,
+            itemBuilder: (context, index) {
+              final paciente = pacientes[index];
+              
+              // Limpiamos los caracteres extraños del texto plano[] de Postgres ("{ninguna}")
+              String patologia = paciente['patologias'].toString().replaceAll('{', '').replaceAll('}', '').replaceAll('"', '');
+              
+              // --- LÓGICA VISUAL DE DIFERENCIACIÓN ---
+              // Lee el campo virtual 'especie' creado con UNION ALL en PHP
+              bool esGato = paciente['especie'] == 'gato';
+              bool esHuron = paciente['especie'] == 'huron';
+              
+              // Define la silueta correspondiente a la URL de imagen
+              String avatarImg = esGato 
+                  ? "https://cdn-icons-png.flaticon.com/512/616/616430.png" 
+                  : esHuron 
+                      ? "https://cdn-icons-png.flaticon.com/512/1841/1841102.png" // <--- SILUETA REAL DE HURÓN MANTENIDA
+                      : "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
+                  
+              // Aplicamos un patrón de color: Oro para perros, Plata para Gatos, Naranja/Bronce para Hurón.
+              // (Asignamos .withOpacity directamente a las constantes para evitar errores en Dart)
+              Color colorTexto = esGato ? Colors.white70 : (esHuron ? Colors.orange[300]! : kGold);
+              Color colorFondo = esGato ? Colors.white.withOpacity(0.1) : (esHuron ? Colors.orange[300]!.withOpacity(0.1) : kGold.withOpacity(0.1));
+              Color colorBorde = esGato ? Colors.white.withOpacity(0.3) : (esHuron ? Colors.orange[300]!.withOpacity(0.3) : kGold.withOpacity(0.3));
+
+              return Card(
+                color: kCardBg,
+                margin: const EdgeInsets.only(bottom: 15),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(15),
+                  
+                  // CONTENEDOR AVATAR
+                  leading: Container(
+                    width: 50, height: 50,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: colorFondo, 
+                      borderRadius: BorderRadius.circular(12), 
+                      border: Border.all(color: colorBorde)
+                    ),
+                    child: Image.network(avatarImg, color: colorTexto),
+                  ),
+                  
+                  // NOMBRE Y ETIQUETA VISUAL
+                  title: Row(
+                    children: [
+                      // Nombre expandido para evitar desbordes de texto largo
+                      Expanded(
+                        child: Text(
+                          paciente['nombre'], 
+                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold), 
+                          overflow: TextOverflow.ellipsis
+                        )
+                      ),
+                      // Etiqueta distintiva (Badge) de la especie
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(color: colorFondo, borderRadius: BorderRadius.circular(8)),
+                        child: Text(
+                          esGato ? "GATO" : (esHuron ? "HURÓN" : "PERRO"), 
+                          style: TextStyle(color: colorTexto, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)
+                        ),
+                      )
+                    ],
+                  ),
+                  
+                  // DATOS CLÍNICOS BÁSICOS
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 8),
+                      Text("Raza: ${paciente['raza']} | Peso: ${paciente['peso_kg']} kg", style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                      const SizedBox(height: 5),
+                      Text("Patología: $patologia", style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+                    ],
+                  ),
+                  trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
+                  
+                  // EVENTO AL HACER CLIC
+                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Abriendo historial de ${paciente['nombre']}..."), backgroundColor: kGold)),
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
   }
 }
