@@ -5,9 +5,11 @@ import 'dart:math';
 import 'package:flutter_application_1/api_service.dart';
 import 'package:flutter_application_1/pdf_generator.dart';
 
+// ============================================================================
 // PANTALLA 1: DASHBOARD (HOME)
 // Pantalla de inicio de la app. Actúa como panel de control principal para 
 // el veterinario, mostrando estadísticas, citas y accesos rápidos.
+// ============================================================================
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -122,7 +124,7 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 40),
             
-            // Tarjeta grande para iniciar el escaneo
+            // Tarjeta grande (Hero) para iniciar el escaneo
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -198,8 +200,10 @@ class HomePage extends StatelessWidget {
   }
 }
 
+// ============================================================================
 // PANTALLA 2: PERFIL DE MASCOTA (FORMULARIO)
 // Recopila datos del animal y los envía a la base de datos PostgreSQL.
+// ============================================================================
 class AnalisisVetPage extends StatefulWidget {
   const AnalisisVetPage({super.key});
   @override
@@ -240,7 +244,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
     if (_selectedSpecies == 'gato') {
       return ['Mestizo', 'Común Europeo', 'Siamés', 'Persa', 'Bengalí', 'Sphynx', 'Maine Coon'];
     } else if (_selectedSpecies == 'huron') {
-      // --- CAMBIO APLICADO: 'Mestizo' es la primera opción ---
+      // --- 'Mestizo' es la primera opción ---
       return ['Mestizo', 'Sable', 'Albino', 'Champagne', 'Blanco de ojos negros', 'Angora'];
     }
     return ['Mestizo', 'Labrador', 'Golden Retriever', 'Pastor Alemán', 'Bulldog', 'Chihuahua'];
@@ -249,7 +253,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   // Cambia el icono superior dinámicamente según la especie y el peso del animal
   String get _petImage {
     if (_selectedSpecies == 'gato') return "https://cdn-icons-png.flaticon.com/512/616/616430.png";
-    if (_selectedSpecies == 'huron') return "https://cdn-icons-png.flaticon.com/512/1841/1841102.png"; // NUEVA SILUETA REAL HURÓN
+    if (_selectedSpecies == 'huron') return "https://cdn-icons-png.flaticon.com/512/334/334982.png"; // <--- SILUETA VERIFICADA HURÓN (Formulario)
     
     if (_weight < 12) return "https://cdn-icons-png.flaticon.com/512/194/194279.png";
     if (_weight < 28) return "https://cdn-icons-png.flaticon.com/512/616/616554.png";
@@ -310,6 +314,8 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: kGold),
           onPressed: () {
+            // Lógica de retroceso: Si ya seleccionó especie, vuelve al selector.
+            // Si no, vuelve al inicio.
             if (_selectedSpecies != null) setState(() => _selectedSpecies = null);
             else Navigator.pop(context);
           }, 
@@ -339,7 +345,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
                 const SizedBox(width: 10),
                 Expanded(child: _speciesCard("GATO", "https://cdn-icons-png.flaticon.com/512/616/616430.png", "gato")),
                 const SizedBox(width: 10),
-                Expanded(child: _speciesCard("HURÓN", "https://cdn-icons-png.flaticon.com/512/1841/1841102.png", "huron")),
+                Expanded(child: _speciesCard("HURÓN", "https://cdn-icons-png.flaticon.com/512/334/334982.png", "huron")), // <--- SILUETA VERIFICADA HURÓN (Botón)
               ],
             ),
           ],
@@ -466,8 +472,10 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   Widget _simpleDrop(String l, String v, List<String> opts, Function(String?) fn) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: const TextStyle(color: Colors.grey, fontSize: 11)), DropdownButtonFormField<String>(value: v, dropdownColor: kCardBg, items: opts.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13)))).toList(), onChanged: fn)]);
 }
 
+// ============================================================================
 // PANTALLA 3: CALCULADORA NUTRICIONAL
 // Interfaz para estimar requerimientos calóricos (RER) y generar PDF.
+// ============================================================================
 class FormularioPage extends StatefulWidget {
   const FormularioPage({super.key});
   @override
@@ -582,12 +590,15 @@ class _FormularioPageState extends State<FormularioPage> {
   }
 }
 
+// ============================================================================
 // PANTALLAS DE E-COMMERCE: CATÁLOGO DE INGREDIENTES Y PRODUCTOS
 // Descarga lista de artículos mediante HTTP GET a la BD de PostgreSQL.
+// Si la BD falla o está vacía, usa los productos locales de prueba (Fallback).
+// ============================================================================
 class CatalogPage extends StatefulWidget {
   final String title;
   final Color themeColor;
-  final List<Product> products;
+  final List<Product> products; // Array de productos locales (Fallback)
   const CatalogPage({super.key, required this.title, required this.themeColor, required this.products});
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -614,11 +625,23 @@ class _CatalogPageState extends State<CatalogPage> {
           child: FutureBuilder<List<Product>>(
             future: _api.getProductos(),
             builder: (context, snap) {
-              if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-              if (snap.hasError) return Center(child: Text("Error: ${snap.error}"));
+              if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: kGold));
+              
+              // --- LÓGICA DE RESPALDO (FALLBACK) ---
+              // Si la base de datos está vacía o el archivo PHP falla, usamos la lista de prueba de data.dart
+              List<Product> listadoFinal = [];
+              if (snap.hasError || !snap.hasData || snap.data!.isEmpty) {
+                listadoFinal = widget.products; 
+              } else {
+                listadoFinal = snap.data!;
+              }
               
               // Filtro local basado en la búsqueda
-              final list = (snap.data ?? []).where((p) => p.name.toLowerCase().contains(_query.toLowerCase())).toList();
+              final list = listadoFinal.where((p) => p.name.toLowerCase().contains(_query.toLowerCase())).toList();
+              
+              if (list.isEmpty) {
+                return const Center(child: Text("No hay productos disponibles.", style: TextStyle(color: Colors.grey)));
+              }
               
               return GridView.builder(
                 padding: const EdgeInsets.all(20), 
@@ -675,7 +698,7 @@ class _ProductCardState extends State<_ProductCard> {
           Text("${widget.product.price}€", style: const TextStyle(color: Colors.grey, fontSize: 12)),
           const SizedBox(height: 10),
           
-          // INPUT DE PORCENTAJE + BOTÓN DE AÑADIR
+          // FILA: INPUT DE PORCENTAJE + BOTÓN DE AÑADIR
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -1260,7 +1283,7 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
               String avatarImg = esGato 
                   ? "https://cdn-icons-png.flaticon.com/512/616/616430.png" 
                   : esHuron 
-                      ? "https://cdn-icons-png.flaticon.com/512/1841/1841102.png" // <--- SILUETA REAL DE HURÓN MANTENIDA
+                      ? "https://cdn-icons-png.flaticon.com/512/334/334982.png"
                       : "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
                   
               // Aplicamos un patrón de color: Oro para perros, Plata para Gatos, Naranja/Bronce para Hurón.
