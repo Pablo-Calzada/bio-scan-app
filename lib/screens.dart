@@ -5,20 +5,16 @@ import 'dart:math';
 import 'package:flutter_application_1/api_service.dart';
 import 'package:flutter_application_1/pdf_generator.dart';
 
-// ============================================================================
 // PANTALLA 1: DASHBOARD (HOME)
-// Pantalla de inicio de la app. Actúa como panel de control principal para 
-// el veterinario, mostrando estadísticas, citas y accesos rápidos.
-// ============================================================================
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  final int userId;
+  final String userName;
+  const HomePage({super.key, required this.userId, required this.userName});
 
-  // Muestra una animación simulando un escaneo biométrico.
-  // Bloquea la pantalla durante 3 segundos y luego navega al formulario de paciente.
   void _simularEscaneo(BuildContext context) {
     showDialog(
       context: context,
-      barrierDismissible: false, // Evita que el usuario cierre el diálogo tocando fuera
+      barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E1E1E),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -37,10 +33,10 @@ class HomePage extends StatelessWidget {
       ),
     );
 
-    // Temporizador de 3 segundos antes de redirigir
     Future.delayed(const Duration(seconds: 3), () {
-      Navigator.pop(context); // Cierra el diálogo de carga
-      Navigator.push(context, MaterialPageRoute(builder: (c) => const AnalisisVetPage()));
+      Navigator.pop(context); 
+      // CORREGIDO: Se pasan variables reales y se quita 'const'
+      Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName)));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("¡Escaneo completado con éxito!"), backgroundColor: Color(0xFFD4AF37))
       );
@@ -50,39 +46,30 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.black,
-        iconTheme: const IconThemeData(color: kGold),
-        title: const Text("BIO-SCAN", style: TextStyle(color: kGold, fontWeight: FontWeight.bold, letterSpacing: 1)),
-        centerTitle: true,
-        actions: [
-          // Botón superior derecho para abrir el buscador global de la app
-          IconButton(
-            icon: const Icon(Icons.search, color: kGold),
-            onPressed: () {
-              showSearch(context: context, delegate: BioScanSearchDelegate());
-            },
-          ),
-          const SizedBox(width: 10),
-        ],
+      appBar: BioScanAppBar(
+        userId: userId, 
+        userName: userName,
+        showSearch: true,
       ),
-      drawer: const BioScanDrawer(), // Menú lateral deslizable
+      // CORREGIDO: Se quita 'const' porque usa variables
+      drawer: BioScanDrawer(
+        userId: userId,
+        userName: userName
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(30.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, 
           children: [
-            // Título de bienvenida
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
                 width: double.infinity,
-                child: const Text('Hola, Doctor/a 👋', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
+                child: Text('Hola, $userName 👋', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
               ),
             ),
             const SizedBox(height: 30),
             
-            // Fila de tarjetas con contadores de estadísticas (Pacientes, Escaneos, Dietas)
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -99,7 +86,6 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 40),
             
-            // Sección de Accesos Rápidos
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -110,12 +96,15 @@ class HomePage extends StatelessWidget {
                     const SizedBox(height: 15),
                     Row(
                       children: [
-                        // Botones con \n para forzar doble línea y mantener la misma altura visual
-                        Expanded(child: _buildQuickAccessBtn(context, "Nuevo\nPaciente", Icons.add_circle_outline, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AnalisisVetPage())))),
+                        // CORREGIDO: Pasando userId y userName dinámicos
+                        Expanded(child: _buildQuickAccessBtn(context, "Nuevo\nPaciente", Icons.add_circle_outline,
+                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName))))),
                         const SizedBox(width: 10),
-                        Expanded(child: _buildQuickAccessBtn(context, "Mis\nPacientes", Icons.format_list_bulleted, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const MisPacientesPage(idUsuario: 1))))),
+                        Expanded(child: _buildQuickAccessBtn(context, "Mis\nPacientes", Icons.format_list_bulleted, 
+                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => MisPacientesPage(idUsuario: userId))))),
                         const SizedBox(width: 10),
-                        Expanded(child: _buildQuickAccessBtn(context, "Calculadora\nNutricional", Icons.calculate, () => Navigator.push(context, MaterialPageRoute(builder: (c) => const FormularioPage())))),
+                        Expanded(child: _buildQuickAccessBtn(context, "Calculadora\nNutricional", Icons.calculate,
+                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => FormularioPage(userId: userId, userName: userName))))),
                       ],
                     ),
                   ],
@@ -124,7 +113,6 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 40),
             
-            // Tarjeta grande (Hero) para iniciar el escaneo
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -133,7 +121,6 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 40),
             
-            // Sección de agenda simulada
             Center(
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 600),
@@ -162,7 +149,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  // Método auxiliar para construir los botones cuadrados del menú
   Widget _buildQuickAccessBtn(BuildContext context, String title, IconData icon, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
@@ -181,7 +167,6 @@ class HomePage extends StatelessWidget {
     );
   }
 
-  // Método auxiliar para la tarjeta destacada de escaneo
   Widget _buildHeroCard(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(30),
@@ -200,69 +185,59 @@ class HomePage extends StatelessWidget {
   }
 }
 
-// ============================================================================
-// PANTALLA 2: PERFIL DE MASCOTA (FORMULARIO)
-// Recopila datos del animal y los envía a la base de datos PostgreSQL.
-// ============================================================================
+// PANTALLA 2: PERFIL DE MASCOTA
 class AnalisisVetPage extends StatefulWidget {
-  const AnalisisVetPage({super.key});
+  final int idUsuario;
+  final String userName;
+
+  const AnalisisVetPage({super.key, required this.idUsuario, required this.userName}); 
+
   @override
   State<AnalisisVetPage> createState() => _AnalisisVetPageState();
 }
 
 class _AnalisisVetPageState extends State<AnalisisVetPage> {
-  String? _selectedSpecies; // Determina si estamos registrando un 'perro', 'gato' o 'huron'
-
-  // --- CONTROLADORES Y VARIABLES DE ESTADO ---
+  String? _selectedSpecies; 
   final TextEditingController _nameController = TextEditingController(); 
   String _selectedBreed = 'Mestizo';
   int _birthYear = 2024;
   int _birthMonth = 1;
   double _weight = 15.0;
-  
-  // Enums inicializados en minúsculas para evitar errores con PostgreSQL
   String _actividad = 'media'; 
   bool _isSterilized = false;
   String _appetite = 'normal';
   String _stool = 'ideal';
   String _selectedPathology = 'Ninguna';
-  
   final TextEditingController _allergyController = TextEditingController();
-  bool _isLoading = false; // Bloquea el botón de envío mientras se procesa la petición
+  bool _isLoading = false; 
 
   final List<String> _meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
-  // Catálogo estático de patologías disponibles
   final List<String> _patologiasOptions = [
     'Ninguna', 'Alergias/Intolerancias', 'Digestión sensible', 'Problemas de piel', 
     'Problemas articulares', 'Problemas dentales', 'Diabetes', 'Epilepsia', 
     'Hipotiroidismo', 'Síndrome de Cushing', 'Cristales (Estruvita)', 'Oxalato Cálcico'
   ];
 
-  // Devuelve razas dinámicamente dependiendo de la especie elegida
   List<String> get _currentBreeds {
     if (_selectedSpecies == 'gato') {
       return ['Mestizo', 'Común Europeo', 'Siamés', 'Persa', 'Bengalí', 'Sphynx', 'Maine Coon'];
     } else if (_selectedSpecies == 'huron') {
-      // --- 'Mestizo' es la primera opción ---
       return ['Mestizo', 'Sable', 'Albino', 'Champagne', 'Blanco de ojos negros', 'Angora'];
     }
     return ['Mestizo', 'Labrador', 'Golden Retriever', 'Pastor Alemán', 'Bulldog', 'Chihuahua'];
   }
 
-  // Cambia el icono superior dinámicamente según la especie y el peso del animal
   String get _petImage {
     if (_selectedSpecies == 'gato') return "https://cdn-icons-png.flaticon.com/512/616/616430.png";
-    if (_selectedSpecies == 'huron') return "https://cdn-icons-png.flaticon.com/512/334/334982.png"; // <--- SILUETA VERIFICADA HURÓN (Formulario)
+    if (_selectedSpecies == 'huron') return "https://cdn-icons-png.flaticon.com/512/334/334982.png"; 
     
     if (_weight < 12) return "https://cdn-icons-png.flaticon.com/512/194/194279.png";
     if (_weight < 28) return "https://cdn-icons-png.flaticon.com/512/616/616554.png";
     return "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
   }
 
-  // Función principal para GUARDAR EL PERFIL en la base de datos
   void _saveProfile() async {
-    // 1. Validaciones para no enviar un formulario vacío o sin especie
     if (_selectedSpecies == null) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Error interno: Especie no seleccionada"), backgroundColor: Colors.red));
         return;
@@ -272,10 +247,8 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
       return;
     }
 
-    // Activamos modo carga
     setState(() => _isLoading = true);
 
-    // 2. Empaquetamos los datos como un mapa JSON
     Map<String, dynamic> petData = {
       "nombre": _nameController.text,
       "raza": _selectedBreed,
@@ -290,17 +263,14 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
       "alergias_detalle": _allergyController.text,
     };
 
-    // 3. Enviamos los datos a la API (el backend sabrá qué archivo PHP usar según la especie)
-    final result = await ApiService().savePetProfile(petData, _selectedSpecies!);
+    final result = await ApiService().savePetProfile(petData, _selectedSpecies!, widget.idUsuario);
 
-    // Desactivamos modo carga
     setState(() => _isLoading = false);
 
-    // 4. Evaluamos la respuesta del servidor
     if (result['status'] == 'success') {
       String msg = _selectedSpecies == 'gato' ? "Perfil de gato guardado" : _selectedSpecies == 'huron' ? "Perfil de hurón guardado" : "Perfil de perro guardado";
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: kGold));
-      Navigator.pop(context); // Vuelve a la pantalla anterior
+      Navigator.pop(context); 
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? "Error desconocido"), backgroundColor: Colors.red));
     }
@@ -314,22 +284,22 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: kGold),
           onPressed: () {
-            // Lógica de retroceso: Si ya seleccionó especie, vuelve al selector.
-            // Si no, vuelve al inicio.
-            if (_selectedSpecies != null) setState(() => _selectedSpecies = null);
-            else Navigator.pop(context);
+            if (_selectedSpecies != null) {
+              setState(() => _selectedSpecies = null);
+            } else {
+              Navigator.pop(context);
+            }
           }, 
         ),
         title: Text(_selectedSpecies == null ? "NUEVO PERFIL" : "PERFIL ${_selectedSpecies!.toUpperCase()}", style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
-      drawer: const BioScanDrawer(),
-      // Muestra la selección de especies si es nulo, si no, muestra el formulario
+      // CORREGIDO: Se pasan datos al Drawer sin 'const'
+      drawer: BioScanDrawer(userId: widget.idUsuario, userName: widget.userName),
       body: _selectedSpecies == null ? _buildSpeciesSelection() : _buildPetForm(),
     );
   }
 
-  // Selector de Especies
   Widget _buildSpeciesSelection() {
     return Center(
       child: Padding(
@@ -345,7 +315,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
                 const SizedBox(width: 10),
                 Expanded(child: _speciesCard("GATO", "https://cdn-icons-png.flaticon.com/512/616/616430.png", "gato")),
                 const SizedBox(width: 10),
-                Expanded(child: _speciesCard("HURÓN", "https://cdn-icons-png.flaticon.com/512/334/334982.png", "huron")), // <--- SILUETA VERIFICADA HURÓN (Botón)
+                Expanded(child: _speciesCard("HURÓN", "https://cdn-icons-png.flaticon.com/512/334/334982.png", "huron")), 
               ],
             ),
           ],
@@ -354,14 +324,12 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
     );
   }
 
-  // Tarjeta interactiva para elegir la especie
   Widget _speciesCard(String label, String imageUrl, String species) {
     return InkWell(
       onTap: () => setState(() {
         _selectedSpecies = species;
-        // --- Asignamos 'Mestizo' de forma predeterminada para cualquier animal ---
         _selectedBreed = 'Mestizo'; 
-        _weight = species == 'gato' ? 4.0 : (species == 'huron' ? 1.0 : 15.0); // Ajusta el peso inicial según la especie
+        _weight = species == 'gato' ? 4.0 : (species == 'huron' ? 1.0 : 15.0); 
       }),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 25, horizontal: 10),
@@ -377,7 +345,6 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
     );
   }
 
-  // Formulario de datos clínicos
   Widget _buildPetForm() {
     double maxWeight = _selectedSpecies == 'gato' ? 15 : (_selectedSpecies == 'huron' ? 5 : 80);
 
@@ -387,11 +354,9 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
           constraints: const BoxConstraints(maxWidth: 600), 
           padding: const EdgeInsets.all(30),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            // Avatar animado en la cabecera
             Center(child: AnimatedContainer(duration: const Duration(milliseconds: 400), height: 100, child: Image.network(_petImage, color: kGold))),
             const SizedBox(height: 30),
             
-            // Entrada de Nombre
             TextField(
               controller: _nameController,
               style: const TextStyle(color: Colors.white),
@@ -399,17 +364,14 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
             ),
             const SizedBox(height: 20),
 
-            // Dropdown de Raza
             _label("Raza"),
-            DropdownButtonFormField<String>(value: _selectedBreed, dropdownColor: kCardBg, decoration: _decor(Icons.category), items: _currentBreeds.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => _selectedBreed = v!)),
+            DropdownButtonFormField<String>(initialValue: _selectedBreed, dropdownColor: kCardBg, decoration: _decor(Icons.category), items: _currentBreeds.map((r) => DropdownMenuItem(value: r, child: Text(r))).toList(), onChanged: (v) => setState(() => _selectedBreed = v!)),
             const SizedBox(height: 20),
             
-            // Fila de Fecha de Nacimiento (Año y Mes)
             _label("Fecha de nacimiento"),
             Row(children: [Expanded(child: _buildYearDropdown()), const SizedBox(width: 15), Expanded(child: _buildMonthDropdown())]),
             const SizedBox(height: 20),
             
-            // Slider de Peso (varía el máximo según la especie)
             _label("Peso actual: ${_weight.toStringAsFixed(1)} kg"),
             Slider(
               value: _weight, 
@@ -420,16 +382,13 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
             ),
             const SizedBox(height: 10),
             
-            // Switch de Esterilización
             _toggleCard("¿Está esterilizado/a?", _isSterilized, (v) => setState(() => _isSterilized = v)),
             const SizedBox(height: 20),
 
-            // Dropdown de Actividad
             _label("Nivel de actividad física"),
-            DropdownButtonFormField<String>(value: _actividad, dropdownColor: kCardBg, decoration: _decor(Icons.directions_run), items: ['alta', 'media', 'baja'].map((a) => DropdownMenuItem(value: a, child: Text(a))).toList(), onChanged: (v) => setState(() => _actividad = v!)),
+            DropdownButtonFormField<String>(initialValue: _actividad, dropdownColor: kCardBg, decoration: _decor(Icons.directions_run), items: ['alta', 'media', 'baja'].map((a) => DropdownMenuItem(value: a, child: Text(a))).toList(), onChanged: (v) => setState(() => _actividad = v!)),
             const SizedBox(height: 20),
 
-            // Fila Apetito y Heces (Valores exactos para la Base de Datos)
             Row(children: [
               Expanded(child: _simpleDrop("Apetito", _appetite, ['comisqui', 'normal', 'gloton'], (v) => setState(() => _appetite = v!))),
               const SizedBox(width: 15),
@@ -437,11 +396,9 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
             ]),
             const SizedBox(height: 25),
             
-            // Patologías
             _label("Patologías detectadas"),
-            DropdownButtonFormField<String>(value: _selectedPathology, dropdownColor: kCardBg, decoration: _decor(Icons.medical_services), items: _patologiasOptions.map((p) => DropdownMenuItem(value: p, child: Text(p, style: const TextStyle(fontSize: 13)))).toList(), onChanged: (v) => setState(() => _selectedPathology = v!)),
+            DropdownButtonFormField<String>(initialValue: _selectedPathology, dropdownColor: kCardBg, decoration: _decor(Icons.medical_services), items: _patologiasOptions.map((p) => DropdownMenuItem(value: p, child: Text(p, style: const TextStyle(fontSize: 13)))).toList(), onChanged: (v) => setState(() => _selectedPathology = v!)),
             
-            // Si elige Alergias, aparece un campo extra para especificarlas
             if (_selectedPathology == 'Alergias/Intolerancias') ...[
               const SizedBox(height: 15),
               TextField(controller: _allergyController, style: const TextStyle(color: Colors.white), decoration: _decor(Icons.warning).copyWith(labelText: "Especificar alergia", hintText: "Ej: Pollo, Ácaros...")),
@@ -449,7 +406,6 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
             
             const SizedBox(height: 40),
             
-            // Botón de Envío
             SizedBox(
               width: double.infinity, height: 55,
               child: ElevatedButton(
@@ -463,34 +419,32 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
     );
   }
 
-  // --- MÉTODOS CORTOS PARA CONSTRUCCIÓN DE UI ---
   Widget _label(String t) => Padding(padding: const EdgeInsets.only(bottom: 8, left: 4), child: Text(t, style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)));
   InputDecoration _decor(IconData i) => InputDecoration(prefixIcon: Icon(i, color: kGold), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)));
-  Widget _buildYearDropdown() => DropdownButtonFormField<int>(value: _birthYear, dropdownColor: kCardBg, decoration: _decor(Icons.calendar_today).copyWith(labelText: "Año"), items: List.generate(20, (i) => 2026 - i).map((y) => DropdownMenuItem(value: y, child: Text(y.toString(), style: const TextStyle(fontSize: 14)))).toList(), onChanged: (v) => setState(() => _birthYear = v!));
-  Widget _buildMonthDropdown() => DropdownButtonFormField<int>(value: _birthMonth, dropdownColor: kCardBg, decoration: _decor(Icons.access_time).copyWith(labelText: "Mes"), items: List.generate(12, (i) => i + 1).map((m) => DropdownMenuItem(value: m, child: Text(_meses[m - 1], style: const TextStyle(fontSize: 14)))).toList(), onChanged: (v) => setState(() => _birthMonth = v!));
+  Widget _buildYearDropdown() => DropdownButtonFormField<int>(initialValue: _birthYear, dropdownColor: kCardBg, decoration: _decor(Icons.calendar_today).copyWith(labelText: "Año"), items: List.generate(20, (i) => 2026 - i).map((y) => DropdownMenuItem(value: y, child: Text(y.toString(), style: const TextStyle(fontSize: 14)))).toList(), onChanged: (v) => setState(() => _birthYear = v!));
+  Widget _buildMonthDropdown() => DropdownButtonFormField<int>(initialValue: _birthMonth, dropdownColor: kCardBg, decoration: _decor(Icons.access_time).copyWith(labelText: "Mes"), items: List.generate(12, (i) => i + 1).map((m) => DropdownMenuItem(value: m, child: Text(_meses[m - 1], style: const TextStyle(fontSize: 14)))).toList(), onChanged: (v) => setState(() => _birthMonth = v!));
   Widget _toggleCard(String t, bool val, Function(bool) fn) => Container(padding: const EdgeInsets.symmetric(horizontal: 5), decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(12)), child: SwitchListTile(title: Text(t, style: const TextStyle(color: Colors.white, fontSize: 14)), value: val, activeThumbColor: kGold, onChanged: fn));
-  Widget _simpleDrop(String l, String v, List<String> opts, Function(String?) fn) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: const TextStyle(color: Colors.grey, fontSize: 11)), DropdownButtonFormField<String>(value: v, dropdownColor: kCardBg, items: opts.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13)))).toList(), onChanged: fn)]);
+  Widget _simpleDrop(String l, String v, List<String> opts, Function(String?) fn) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: const TextStyle(color: Colors.grey, fontSize: 11)), DropdownButtonFormField<String>(initialValue: v, dropdownColor: kCardBg, items: opts.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13)))).toList(), onChanged: fn)]);
 }
 
-// ============================================================================
 // PANTALLA 3: CALCULADORA NUTRICIONAL
-// Interfaz para estimar requerimientos calóricos (RER) y generar PDF.
-// ============================================================================
 class FormularioPage extends StatefulWidget {
-  const FormularioPage({super.key});
+  final int userId;
+  final String userName;
+  const FormularioPage({super.key, required this.userId, required this.userName});
+
   @override
   State<FormularioPage> createState() => _FormularioPageState();
 }
 
 class _FormularioPageState extends State<FormularioPage> {
   double _peso = 32.5;
-  int _actividad = 1; // 0: Sedentario, 1: Normal, 2: Activo
+  int _actividad = 1;
 
-  // Algoritmo matemático que calcula las calorías instantáneamente
   Map<String, dynamic> get _calc {
-    double rer = 70 * pow(_peso, 0.75).toDouble(); // RER Base
-    double kcal = rer * [1.2, 1.5, 1.8][_actividad]; // Multiplicador
-    double gr = kcal / 3.5; // Estimación de gramos
+    double rer = 70 * pow(_peso, 0.75).toDouble();
+    double kcal = rer * [1.2, 1.5, 1.8][_actividad];
+    double gr = kcal / 3.5;
     return {'k': kcal.round(), 'g': gr.round(), 'p': (gr * 0.015).toStringAsFixed(2)};
   }
 
@@ -510,7 +464,8 @@ class _FormularioPageState extends State<FormularioPage> {
         title: const Text("BIO-SCAN", style: TextStyle(color: kGold, fontWeight: FontWeight.bold, letterSpacing: 1)),
         centerTitle: true,
       ),
-      drawer: const BioScanDrawer(),
+      // CORREGIDO: Se pasan datos al Drawer sin 'const'
+      drawer: BioScanDrawer(userId: widget.userId, userName: widget.userName),
       body: SingleChildScrollView(
         child: Center(child: Container(
           constraints: const BoxConstraints(maxWidth: 600), 
@@ -520,11 +475,11 @@ class _FormularioPageState extends State<FormularioPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween, 
               children: [
                 const Text('Calculadora Nutricional', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
-                // Botón rápido para ir al perfil
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: TextButton.icon(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AnalisisVetPage())),
+                    // CORREGIDO: Se quita 'const' y se pasan variables reales
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: widget.userId, userName: widget.userName))),
                     icon: const Icon(Icons.monitor_heart, color: Colors.white, size: 18),
                     label: const Text('VER PERFIL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
                     style: TextButton.styleFrom(backgroundColor: Colors.white10, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
@@ -537,23 +492,19 @@ class _FormularioPageState extends State<FormularioPage> {
               padding: const EdgeInsets.all(25),
               decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(20)),
               child: Row(children: [
-                // Columna izquierda: Selectores
                 Expanded(flex: 3, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text("Peso: ${_peso.toStringAsFixed(2)} kg", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                   Slider(value: _peso, min: 2, max: 60, activeColor: kGold, onChanged: (v) => setState(() => _peso = v)),
                   const SizedBox(height: 10),
-                  // Selectores de actividad
                   Row(children: ["Sedentario", "Normal", "Activo"].asMap().entries.map((e) => _buildActBtn(e.value, e.key)).toList()),
                 ])),
                 const SizedBox(width: 20),
-                // Columna derecha: Resultados y botón PDF
                 Expanded(flex: 2, child: Container(
                   padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: kGold, borderRadius: BorderRadius.circular(15)),
                   child: Column(children: [
                     Text("${res['g']}g", style: const TextStyle(color: Colors.black, fontSize: 32, fontWeight: FontWeight.bold)),
                     Text("${res['k']} kcal/día", style: const TextStyle(color: Colors.black87)),
                     const SizedBox(height: 10),
-                    // Llama a la clase PdfGenerator para crear el informe
                     ElevatedButton(
                       onPressed: () => PdfGenerator.generarReporteNutricional(peso: _peso, actividad: ["Sedentario", "Normal", "Activo"][_actividad], kcal: res['k'], gramos: res['g'], coste: res['p'].toString()),
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.black, padding: EdgeInsets.zero),
@@ -571,7 +522,6 @@ class _FormularioPageState extends State<FormularioPage> {
     );
   }
 
-  // Selector interactivo de actividad
   Widget _buildActBtn(String label, int index) {
     bool s = _actividad == index;
     return Expanded(child: GestureDetector(
@@ -580,32 +530,27 @@ class _FormularioPageState extends State<FormularioPage> {
     ));
   }
 
-  // Tarjetas inferiores para ir a la tienda
   Widget _buildMenuCards(BuildContext context) {
     return Column(children: [
       MenuOptionCard(title: 'Menús Diarios', subtitle: 'Mantenimiento', desc: 'Envío estándar.', icon: Icons.home_filled, isWide: false, onAction: () => Navigator.push(context, MaterialPageRoute(builder: (c) => CatalogPage(title: "Catálogo General", themeColor: kGold, products: catalogoDiario)))),
       const SizedBox(height: 20),
-      MenuOptionCard(title: 'Nutrición Vet', subtitle: 'Prescripción', desc: 'Gastro, Renal.', icon: Icons.medical_services, isWide: false, isMedical: true, onAction: () => Navigator.push(context, MaterialPageRoute(builder: (c) => CatalogPage(title: "Prescripción Veterinaria", themeColor: Colors.redAccent, products: catalogoVet)))),
+      MenuOptionCard(title: 'Nutrición Veterinario', subtitle: 'Prescripción', desc: 'Gastro, Renal.', icon: Icons.medical_services, isWide: false, isMedical: true, onAction: () => Navigator.push(context, MaterialPageRoute(builder: (c) => CatalogPage(title: "Prescripción Veterinaria", themeColor: Colors.redAccent, products: catalogoVet)))),
     ]);
   }
 }
 
-// ============================================================================
-// PANTALLAS DE E-COMMERCE: CATÁLOGO DE INGREDIENTES Y PRODUCTOS
-// Descarga lista de artículos mediante HTTP GET a la BD de PostgreSQL.
-// Si la BD falla o está vacía, usa los productos locales de prueba (Fallback).
-// ============================================================================
+// PANTALLAS DE E-COMMERCE (CatalogPage, CartPage, etc. omitidas por brevedad pero deben mantenerse igual)
 class CatalogPage extends StatefulWidget {
   final String title;
   final Color themeColor;
-  final List<Product> products; // Array de productos locales (Fallback)
+  final List<Product> products;
   const CatalogPage({super.key, required this.title, required this.themeColor, required this.products});
   @override
   State<CatalogPage> createState() => _CatalogPageState();
 }
 
 class _CatalogPageState extends State<CatalogPage> {
-  String _query = ""; // Almacena el texto introducido en el buscador local
+  String _query = "";
   final ApiService _api = ApiService();
 
   @override
@@ -618,17 +563,13 @@ class _CatalogPageState extends State<CatalogPage> {
         label: Text("Cesta: ${globalCart.length}", style: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold))
       ),
       body: Column(children: [
-        // Buscador
         Padding(padding: const EdgeInsets.all(20), child: TextField(onChanged: (v) => setState(() => _query = v), decoration: const InputDecoration(hintText: "Buscar...", prefixIcon: Icon(Icons.search)))),
         Expanded(
-          // FutureBuilder espera a que lleguen los productos desde PHP
           child: FutureBuilder<List<Product>>(
             future: _api.getProductos(),
             builder: (context, snap) {
               if (snap.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: kGold));
               
-              // --- LÓGICA DE RESPALDO (FALLBACK) ---
-              // Si la base de datos está vacía o el archivo PHP falla, usamos la lista de prueba de data.dart
               List<Product> listadoFinal = [];
               if (snap.hasError || !snap.hasData || snap.data!.isEmpty) {
                 listadoFinal = widget.products; 
@@ -636,7 +577,6 @@ class _CatalogPageState extends State<CatalogPage> {
                 listadoFinal = snap.data!;
               }
               
-              // Filtro local basado en la búsqueda
               final list = listadoFinal.where((p) => p.name.toLowerCase().contains(_query.toLowerCase())).toList();
               
               if (list.isEmpty) {
@@ -652,7 +592,6 @@ class _CatalogPageState extends State<CatalogPage> {
                   mainAxisSpacing: 10
                 ), 
                 itemCount: list.length, 
-                // Invocamos el widget independiente _ProductCard
                 itemBuilder: (c, i) => _ProductCard(
                   product: list[i],
                   themeColor: widget.themeColor,
@@ -667,9 +606,6 @@ class _CatalogPageState extends State<CatalogPage> {
   }
 }
 
-// --- TARJETA DE PRODUCTO INDIVIDUAL ---
-// Se separa en un StatefulWidget para que el cajetín de porcentaje (%) no pierda 
-// el texto que el usuario escribe cuando se hace scroll hacia abajo.
 class _ProductCard extends StatefulWidget {
   final Product product;
   final Color themeColor;
@@ -682,7 +618,6 @@ class _ProductCard extends StatefulWidget {
 }
 
 class _ProductCardState extends State<_ProductCard> {
-  // Controlador para atrapar el número (%) que el usuario escribe
   final TextEditingController _pctCtrl = TextEditingController();
 
   @override
@@ -698,7 +633,6 @@ class _ProductCardState extends State<_ProductCard> {
           Text("${widget.product.price}€", style: const TextStyle(color: Colors.grey, fontSize: 12)),
           const SizedBox(height: 10),
           
-          // FILA: INPUT DE PORCENTAJE + BOTÓN DE AÑADIR
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
@@ -737,10 +671,8 @@ class _ProductCardState extends State<_ProductCard> {
                     padding: EdgeInsets.zero,
                     icon: Icon(Icons.add_shopping_cart, size: 18, color: widget.themeColor),
                     onPressed: () {
-                      // Acción de añadir a la cesta global
                       widget.onAdd();
                       
-                      // Mostramos un mensajito "snack" confirmando lo que se ha añadido
                       String pct = _pctCtrl.text.isNotEmpty ? _pctCtrl.text : "0";
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -750,7 +682,6 @@ class _ProductCardState extends State<_ProductCard> {
                         )
                       );
                       
-                      // Limpiamos el cajetín para dejarlo libre para la siguiente inserción
                       _pctCtrl.clear(); 
                     },
                   ),
@@ -764,8 +695,6 @@ class _ProductCardState extends State<_ProductCard> {
   }
 }
 
-// CARRO DE LA COMPRA / CESTA
-// Agrupa los productos seleccionados y calcula el total.
 class CartPage extends StatefulWidget {
   final List<Product> cartItems;
   final Color themeColor;
@@ -775,7 +704,6 @@ class CartPage extends StatefulWidget {
 }
 
 class _CartPageState extends State<CartPage> {
-  // Función para aumentar o disminuir cantidades
   void _updateQuantity(Product product, bool increment) {
     setState(() {
       if (increment) {
@@ -788,7 +716,6 @@ class _CartPageState extends State<CartPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Agrupa los productos repetidos (ej: Si hay 3 "Pollo", muestra cantidad 3 en vez de 3 filas)
     Map<String, int> quantities = {};
     Map<String, Product> uniqueProducts = {};
 
@@ -842,7 +769,6 @@ class _CartPageState extends State<CartPage> {
                                 ],
                               ),
                             ),
-                            // Botones de suma/resta
                             Row(
                               children: [
                                 _qtyButton(Icons.remove, () => _updateQuantity(product, false)),
@@ -857,7 +783,6 @@ class _CartPageState extends State<CartPage> {
                             IconButton(
                               icon: const Icon(Icons.delete_outline, color: Colors.red),
                               onPressed: () {
-                                // Borra todos los ítems de este tipo
                                 setState(() => widget.cartItems.removeWhere((p) => p.name == product.name));
                               },
                             )
@@ -868,7 +793,6 @@ class _CartPageState extends State<CartPage> {
                   },
                 ),
               ),
-              // Panel inferior fijo con el total y el botón de Pagar
               Container(
                 padding: const EdgeInsets.all(30),
                 decoration: BoxDecoration(color: kCardBg, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.5), blurRadius: 20)]),
@@ -911,8 +835,6 @@ class _CartPageState extends State<CartPage> {
   }
 }
 
-// PASARELA DE PAGO
-// Escenifica el cobro y vacía el carrito global al tener éxito.
 class PaymentPage extends StatefulWidget {
   final double totalAmount;
   const PaymentPage({super.key, required this.totalAmount});
@@ -927,7 +849,7 @@ class _PaymentPageState extends State<PaymentPage> {
     setState(() => _isLoading = true);
     Future.delayed(const Duration(seconds: 2), () {
       setState(() => _isLoading = false);
-      globalCart.clear(); // Limpiamos la cesta tras cobrar
+      globalCart.clear(); 
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -963,8 +885,6 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 }
 
-// BUSCADOR DE APLICACIÓN
-// Delegado nativo para la barra de búsqueda de Flutter.
 class BioScanSearchDelegate extends SearchDelegate {
   @override
   List<Widget>? buildActions(BuildContext context) => [IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear))];
@@ -976,8 +896,6 @@ class BioScanSearchDelegate extends SearchDelegate {
   Widget buildSuggestions(BuildContext context) => const SizedBox();
 }
 
-// PANTALLAS ADMINISTRATIVAS: AJUSTES Y SOPORTE
-// Configuración de usuario y vista de reportes de fallos.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
   @override
@@ -1027,7 +945,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 const Text("Cuenta", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kGold)),
                 const SizedBox(height: 10),
                 
-                // Botón destacado para la creación de nuevos usuarios veterinarios
                 Card(
                   color: kCardBg, elevation: 0, margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
@@ -1061,7 +978,6 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  // --- MÉTODOS AUXILIARES DE DISEÑO DE SETTINGS ---
   Widget _buildInput(String label, String initValue, {bool isPassword = false}) {
     return TextFormField(initialValue: initValue, obscureText: isPassword, style: const TextStyle(color: Colors.white), decoration: InputDecoration(labelText: label, labelStyle: const TextStyle(color: Colors.grey), enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Colors.grey)), focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: kGold)), filled: true, fillColor: Colors.white10));
   }
@@ -1118,8 +1034,6 @@ class SupportPage extends StatelessWidget {
   }
 }
 
-// PANTALLA DE REGISTRO DE USUARIOS VETERINARIOS
-// Conecta con save_user.php para guardar a un médico en BD.
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
   @override
@@ -1129,7 +1043,6 @@ class RegisterPage extends StatefulWidget {
 class _RegisterPageState extends State<RegisterPage> {
   final _formKey = GlobalKey<FormState>();
   
-  // Controladores que extraen el texto introducido
   final TextEditingController _nomCtrl = TextEditingController();
   final TextEditingController _ape1Ctrl = TextEditingController();
   final TextEditingController _ape2Ctrl = TextEditingController();
@@ -1139,14 +1052,12 @@ class _RegisterPageState extends State<RegisterPage> {
   
   bool _isLoading = false; 
 
-  // Función que procesa el registro y llama a la API
   void _register() async {
-    if (!_formKey.currentState!.validate()) return; // Valida que los campos no estén vacíos
+    if (!_formKey.currentState!.validate()) return;
     
     setState(() => _isLoading = true);
     final api = ApiService();
     
-    // Llamada HTTP enviando los campos a save_user.php
     final result = await api.registerUser(
       _nomCtrl.text, 
       _emailCtrl.text, 
@@ -1164,7 +1075,6 @@ class _RegisterPageState extends State<RegisterPage> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Usuario creado con éxito"), backgroundColor: kGold));
       Navigator.pop(context);
     } else {
-      // Si la BD rebota el intento (por ejemplo, DNI duplicado), lo avisa aquí
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? "Error de servidor"), backgroundColor: Colors.red));
     }
   }
@@ -1230,8 +1140,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 }
 
-// PANTALLA: MIS PACIENTES (HISTORIAL MEJORADO)
-// Visualiza perros, gatos y hurones unidos desde la BD con iconos y colores dinámicos.
+// PANTALLA: MIS PACIENTES
 class MisPacientesPage extends StatefulWidget {
   final int idUsuario;
   const MisPacientesPage({super.key, required this.idUsuario});
@@ -1252,42 +1161,31 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
         iconTheme: const IconThemeData(color: kGold),
       ),
       body: FutureBuilder<List<dynamic>>(
-        // Petición asincrónica a PostgreSQL (espera la unión de tablas de especies)
         future: _api.getPerrosPorUsuario(widget.idUsuario),
         builder: (context, snapshot) {
-          // Mientras carga, muestra un círculo girando
           if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: kGold));
-          // Si falla la conexión, avisa del error
           if (snapshot.hasError) return Center(child: Text("Error: ${snapshot.error}", style: const TextStyle(color: Colors.white)));
 
           final pacientes = snapshot.data ?? [];
-          // Si la BD devuelve una lista vacía
           if (pacientes.isEmpty) return const Center(child: Text("Aún no tienes mascotas registradas.", style: TextStyle(color: Colors.grey, fontSize: 18)));
 
-          // Construimos el historial en tarjetas scrolleables
           return ListView.builder(
             padding: const EdgeInsets.all(20),
             itemCount: pacientes.length,
             itemBuilder: (context, index) {
               final paciente = pacientes[index];
               
-              // Limpiamos los caracteres extraños del texto plano[] de Postgres ("{ninguna}")
               String patologia = paciente['patologias'].toString().replaceAll('{', '').replaceAll('}', '').replaceAll('"', '');
               
-              // --- LÓGICA VISUAL DE DIFERENCIACIÓN ---
-              // Lee el campo virtual 'especie' creado con UNION ALL en PHP
               bool esGato = paciente['especie'] == 'gato';
               bool esHuron = paciente['especie'] == 'huron';
               
-              // Define la silueta correspondiente a la URL de imagen
               String avatarImg = esGato 
                   ? "https://cdn-icons-png.flaticon.com/512/616/616430.png" 
                   : esHuron 
                       ? "https://cdn-icons-png.flaticon.com/512/334/334982.png"
                       : "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
                   
-              // Aplicamos un patrón de color: Oro para perros, Plata para Gatos, Naranja/Bronce para Hurón.
-              // (Asignamos .withOpacity directamente a las constantes para evitar errores en Dart)
               Color colorTexto = esGato ? Colors.white70 : (esHuron ? Colors.orange[300]! : kGold);
               Color colorFondo = esGato ? Colors.white.withOpacity(0.1) : (esHuron ? Colors.orange[300]!.withOpacity(0.1) : kGold.withOpacity(0.1));
               Color colorBorde = esGato ? Colors.white.withOpacity(0.3) : (esHuron ? Colors.orange[300]!.withOpacity(0.3) : kGold.withOpacity(0.3));
@@ -1299,7 +1197,6 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(15),
                   
-                  // CONTENEDOR AVATAR
                   leading: Container(
                     width: 50, height: 50,
                     padding: const EdgeInsets.all(10),
@@ -1311,10 +1208,8 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
                     child: Image.network(avatarImg, color: colorTexto),
                   ),
                   
-                  // NOMBRE Y ETIQUETA VISUAL
                   title: Row(
                     children: [
-                      // Nombre expandido para evitar desbordes de texto largo
                       Expanded(
                         child: Text(
                           paciente['nombre'], 
@@ -1322,7 +1217,6 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
                           overflow: TextOverflow.ellipsis
                         )
                       ),
-                      // Etiqueta distintiva (Badge) de la especie
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(color: colorFondo, borderRadius: BorderRadius.circular(8)),
@@ -1334,7 +1228,6 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
                     ],
                   ),
                   
-                  // DATOS CLÍNICOS BÁSICOS
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -1346,13 +1239,73 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
                   
-                  // EVENTO AL HACER CLIC
                   onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Abriendo historial de ${paciente['nombre']}..."), backgroundColor: kGold)),
                 ),
               );
             },
           );
         },
+      ),
+    );
+  }
+}
+
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController _emailCtrl = TextEditingController();
+  final TextEditingController _passCtrl = TextEditingController();
+  bool _isLoading = false;
+
+  void _handleLogin() async {
+    setState(() => _isLoading = true);
+    final result = await ApiService().login(_emailCtrl.text, _passCtrl.text);
+    setState(() => _isLoading = false);
+
+    if (result['status'] == 'success') {
+      Navigator.pushReplacement(
+        context, 
+        MaterialPageRoute(builder: (c) => HomePage(userId: result['id_user'], userName: result['nombre']))
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'])));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(30),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.pets, size: 80, color: kGold),
+              const Text("BIO-SCAN LOGIN", style: TextStyle(color: kGold, fontSize: 24, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 30),
+              TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: "Email")),
+              const SizedBox(height: 15),
+              TextField(controller: _passCtrl, obscureText: true, decoration: const InputDecoration(labelText: "Contraseña")),
+              const SizedBox(height: 30),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: _isLoading ? null : _handleLogin,
+                  child: _isLoading ? const CircularProgressIndicator() : const Text("ENTRAR"),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const RegisterPage())),
+                child: const Text("¿No tienes cuenta? Regístrate aquí", style: TextStyle(color: Colors.grey)),
+              )
+            ],
+          ),
+        ),
       ),
     );
   }

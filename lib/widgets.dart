@@ -7,8 +7,16 @@ const kCardBg = Color(0xFF1E1E1E); // Fondo gris oscuro para tarjetas y contened
 
 // --- WIDGETS ESTRUCTURALES ---
 class BioScanAppBar extends StatelessWidget implements PreferredSizeWidget {
-  final bool showSearch; // Controla si se muestra el icono de búsqueda
-  const BioScanAppBar({super.key, this.showSearch = false});
+  final bool showSearch;
+  final int userId;      // Añadido
+  final String userName;  // Añadido
+
+  const BioScanAppBar({
+    super.key, 
+    this.showSearch = false, 
+    required this.userId, 
+    required this.userName
+  });
   
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -18,19 +26,15 @@ class BioScanAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       title: GestureDetector(
         onTap: () {
-          // Navegación segura: limpia el historial y vuelve al inicio
           Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(builder: (context) => const HomePage()),
+            MaterialPageRoute(builder: (context) => HomePage(userId: userId, userName: userName)), // Parámetros pasados
             (route) => false,
           );
         },
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click, // Cambia el cursor en web al pasar sobre el título
-          child: const Text('BIO-SCAN', style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
-        ),
+        child: const Text('BIO-SCAN', style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
       ),
-      iconTheme: const IconThemeData(color: kGold), // Color dorado para el icono del Drawer
+      iconTheme: const IconThemeData(color: kGold),
       backgroundColor: Colors.black,
       actions: showSearch 
         ? [IconButton(icon: const Icon(Icons.search), onPressed: () {})] 
@@ -39,35 +43,32 @@ class BioScanAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-// Menú lateral (Drawer) de la aplicación
-// Contiene la información del usuario y el acceso a las secciones principales
 class BioScanDrawer extends StatelessWidget {
-  const BioScanDrawer({super.key});
+  final int userId;      
+  final String userName;
+
+  const BioScanDrawer({super.key, required this.userId, required this.userName});
   
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      backgroundColor: const Color(0xFF121212), // Fondo casi negro
+      backgroundColor: const Color(0xFF121212),
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
-          // Encabezado del perfil del usuario
-          const UserAccountsDrawerHeader(
-            decoration: BoxDecoration(color: Colors.black),
-            accountName: Text("Anónimo", style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
-            accountEmail: Text("ID:   • En línea", style: TextStyle(color: Colors.grey)),
-            currentAccountPicture: CircleAvatar(
+          UserAccountsDrawerHeader(
+            decoration: const BoxDecoration(color: Colors.black),
+            accountName: Text(userName, style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)), // Nombre real
+            accountEmail: Text("ID: $userId • En línea", style: const TextStyle(color: Colors.grey)), // ID real
+            currentAccountPicture: const CircleAvatar(
               backgroundColor: kGold, 
               child: Icon(Icons.person, color: Colors.black)
             ),
           ),
-          // Enlaces de navegación
-          _item(context, Icons.dashboard, "Dashboard", () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => const HomePage()))),
-          _item(context, Icons.pets, "Perfil Mascota", () => Navigator.push(context, MaterialPageRoute(builder: (c) => const AnalisisVetPage()))),
-          _item(context, Icons.calculate, "Calculadora", () => Navigator.push(context, MaterialPageRoute(builder: (c) => const FormularioPage()))),
-          
-          const Divider(color: Colors.grey), // Separador visual
-          
+          _item(context, Icons.dashboard, "Dashboard", () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => HomePage(userId: userId, userName: userName)))),
+          _item(context, Icons.pets, "Perfil Mascota", () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName)))),
+          _item(context, Icons.calculate, "Calculadora", () => Navigator.push(context, MaterialPageRoute(builder: (c) => FormularioPage(userId: userId, userName: userName)))),
+          const Divider(color: Colors.grey),
           _item(context, Icons.settings, "Configuración", () => Navigator.push(context, MaterialPageRoute(builder: (c) => const SettingsPage()))),
           _item(context, Icons.headset_mic, "Soporte", () => Navigator.push(context, MaterialPageRoute(builder: (c) => const SupportPage()))),
         ],
@@ -85,7 +86,6 @@ class BioScanDrawer extends StatelessWidget {
 }
 
 // --- COMPONENTES DE INTERFAZ (CARDS) ---
-
 // Tarjeta pequeña para el Dashboard (contadores)
 class DashboardCard extends StatelessWidget {
   final String title, value;

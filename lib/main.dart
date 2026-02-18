@@ -89,7 +89,7 @@ class BioScanApp extends StatelessWidget {
           ),
 
           // Define la pantalla que se cargará al abrir la aplicación
-          home: const HomePage(), 
+          home: const LoginPage(), 
         );
       },
     );
