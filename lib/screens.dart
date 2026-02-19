@@ -35,7 +35,6 @@ class HomePage extends StatelessWidget {
 
     Future.delayed(const Duration(seconds: 3), () {
       Navigator.pop(context); 
-      // CORREGIDO: Se pasan variables reales y se quita 'const'
       Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName)));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("¡Escaneo completado con éxito!"), backgroundColor: Color(0xFFD4AF37))
@@ -51,7 +50,6 @@ class HomePage extends StatelessWidget {
         userName: userName,
         showSearch: true,
       ),
-      // CORREGIDO: Se quita 'const' porque usa variables
       drawer: BioScanDrawer(
         userId: userId,
         userName: userName
@@ -96,7 +94,6 @@ class HomePage extends StatelessWidget {
                     const SizedBox(height: 15),
                     Row(
                       children: [
-                        // CORREGIDO: Pasando userId y userName dinámicos
                         Expanded(child: _buildQuickAccessBtn(context, "Nuevo\nPaciente", Icons.add_circle_outline,
                          () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName))))),
                         const SizedBox(width: 10),
@@ -294,7 +291,6 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
         title: Text(_selectedSpecies == null ? "NUEVO PERFIL" : "PERFIL ${_selectedSpecies!.toUpperCase()}", style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
-      // CORREGIDO: Se pasan datos al Drawer sin 'const'
       drawer: BioScanDrawer(userId: widget.idUsuario, userName: widget.userName),
       body: _selectedSpecies == null ? _buildSpeciesSelection() : _buildPetForm(),
     );
@@ -464,7 +460,6 @@ class _FormularioPageState extends State<FormularioPage> {
         title: const Text("BIO-SCAN", style: TextStyle(color: kGold, fontWeight: FontWeight.bold, letterSpacing: 1)),
         centerTitle: true,
       ),
-      // CORREGIDO: Se pasan datos al Drawer sin 'const'
       drawer: BioScanDrawer(userId: widget.userId, userName: widget.userName),
       body: SingleChildScrollView(
         child: Center(child: Container(
@@ -478,7 +473,6 @@ class _FormularioPageState extends State<FormularioPage> {
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: TextButton.icon(
-                    // CORREGIDO: Se quita 'const' y se pasan variables reales
                     onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: widget.userId, userName: widget.userName))),
                     icon: const Icon(Icons.monitor_heart, color: Colors.white, size: 18),
                     label: const Text('VER PERFIL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
@@ -539,7 +533,7 @@ class _FormularioPageState extends State<FormularioPage> {
   }
 }
 
-// PANTALLAS DE E-COMMERCE (CatalogPage, CartPage, etc. omitidas por brevedad pero deben mantenerse igual)
+// PANTALLAS DE E-COMMERCE
 class CatalogPage extends StatefulWidget {
   final String title;
   final Color themeColor;
@@ -885,17 +879,6 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 }
 
-class BioScanSearchDelegate extends SearchDelegate {
-  @override
-  List<Widget>? buildActions(BuildContext context) => [IconButton(onPressed: () => query = '', icon: const Icon(Icons.clear))];
-  @override
-  Widget? buildLeading(BuildContext context) => IconButton(onPressed: () => close(context, null), icon: const Icon(Icons.arrow_back));
-  @override
-  Widget buildResults(BuildContext context) => Center(child: Text("Resultados: $query"));
-  @override
-  Widget buildSuggestions(BuildContext context) => const SizedBox();
-}
-
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
   @override
@@ -1239,7 +1222,18 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
                   
-                  onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Abriendo historial de ${paciente['nombre']}..."), backgroundColor: kGold)),
+                  // NAVEGACIÓN MODIFICADA: Ahora lleva al Constructor BARF
+                  onTap: () {
+                    Navigator.push(
+                      context, 
+                      MaterialPageRoute(
+                        builder: (c) => DietaBarfBuilderPage(
+                          idAnimal: paciente['id'], 
+                          nombreAnimal: paciente['nombre']
+                        )
+                      )
+                    );
+                  },
                 ),
               );
             },
@@ -1307,6 +1301,289 @@ class _LoginPageState extends State<LoginPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+// --- CONSTRUCTOR BARF (EPIC 3) CONECTADO A BASE DE DATOS Y RECUPERACIÓN DE ESTADO ---
+
+class IngredienteBarf {
+  final String nombre;
+  final double proteina, grasa, fibra, calcio, fosforo;
+  double gramos; 
+
+  IngredienteBarf({
+    required this.nombre, required this.proteina, required this.grasa, 
+    required this.fibra, required this.calcio, required this.fosforo,
+    this.gramos = 0.0,
+  });
+
+  factory IngredienteBarf.fromJson(Map<String, dynamic> json) {
+    return IngredienteBarf(
+      nombre: json['nombre'] ?? 'Desconocido',
+      // Añadimos las claves exactas de la base de datos de Carlos
+      proteina: double.tryParse(json['proteina_bruta']?.toString() ?? json['proteina']?.toString() ?? '0') ?? 0.0,
+      grasa: double.tryParse(json['grasa_bruta']?.toString() ?? json['grasa']?.toString() ?? '0') ?? 0.0,
+      fibra: double.tryParse(json['fibra']?.toString() ?? '0') ?? 0.0,
+      calcio: double.tryParse(json['calcio']?.toString() ?? '0') ?? 0.0,
+      fosforo: double.tryParse(json['fosforo']?.toString() ?? '0') ?? 0.0,
+    );
+  }
+}
+
+class DietaBarfBuilderPage extends StatefulWidget {
+  final int idAnimal;
+  final String nombreAnimal;
+
+  const DietaBarfBuilderPage({super.key, required this.idAnimal, required this.nombreAnimal});
+
+  @override
+  State<DietaBarfBuilderPage> createState() => _DietaBarfBuilderPageState();
+}
+
+class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
+  final TextEditingController _searchController = TextEditingController();
+  final ApiService _api = ApiService();
+  bool _isSaving = false;
+  bool _isLoadingDb = true; 
+
+  List<IngredienteBarf> _selectedItems = [];
+  List<IngredienteBarf> _dbIngredientes = []; 
+  List<IngredienteBarf> _searchResults = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarBaseDeDatos(); 
+  }
+
+  void _cargarBaseDeDatos() async {
+    // 1. Descargamos todos los ingredientes posibles del catálogo
+    final ingredientesBD = await _api.getIngredientesBarf();
+    
+    // 2. Descargamos la dieta que este animal ya tenía guardada (si la hay)
+    final dietaGuardada = await _api.getDietaAnimal(widget.idAnimal);
+    
+    if (mounted) {
+      setState(() {
+        // Llenamos el buscador con los ingredientes
+        _dbIngredientes = ingredientesBD.map((e) => IngredienteBarf.fromJson(e)).toList();
+        
+        // 3. RECONSTRUIMOS LA LISTA DE SELECCIONADOS
+        _selectedItems = []; // Empezamos limpios
+        
+        for (var itemGuardado in dietaGuardada) {
+          // Limpiamos los nombres (quitamos espacios y pasamos a minúsculas) para comparar sin errores
+          String nombreGuardadoLimpio = itemGuardado['ingrediente'].toString().trim().toLowerCase();
+
+          // Buscamos el ingrediente en el catálogo para recuperar sus valores de proteína, calcio, etc.
+          final ingCatalogo = _dbIngredientes.firstWhere(
+            (ing) => ing.nombre.trim().toLowerCase() == nombreGuardadoLimpio,
+            // Si por algún motivo se borró del catálogo, creamos uno vacío para que no rompa la app
+            orElse: () => IngredienteBarf(nombre: itemGuardado['ingrediente'], proteina: 0.0, grasa: 0.0, fibra: 0.0, calcio: 0.0, fosforo: 0.0),
+          );
+          
+          // Lo añadimos a la lista de "seleccionados" con los gramos que tenía guardados
+          _selectedItems.add(
+            IngredienteBarf(
+              nombre: ingCatalogo.nombre, // Mantiene el nombre bonito original de la BBDD
+              proteina: ingCatalogo.proteina,
+              grasa: ingCatalogo.grasa,
+              fibra: ingCatalogo.fibra,
+              calcio: ingCatalogo.calcio,
+              fosforo: ingCatalogo.fosforo,
+              gramos: double.tryParse(itemGuardado['gramos'].toString()) ?? 0.0,
+            )
+          );
+        }
+        
+        _isLoadingDb = false; // Ocultamos el círculo de carga
+      });
+    }
+  }
+
+  void _search(String query) {
+    if (query.isEmpty) {
+      setState(() => _searchResults = []);
+      return;
+    }
+    setState(() {
+      _searchResults = _dbIngredientes
+          .where((item) => item.nombre.toLowerCase().contains(query.toLowerCase()))
+          .toList();
+    });
+  }
+
+  void _addItem(IngredienteBarf item) {
+    if (!_selectedItems.any((e) => e.nombre == item.nombre)) {
+      setState(() {
+        _selectedItems.add(
+          IngredienteBarf(
+            nombre: item.nombre, proteina: item.proteina, grasa: item.grasa, 
+            fibra: item.fibra, calcio: item.calcio, fosforo: item.fosforo, gramos: 100.0
+          )
+        );
+      });
+    }
+    _searchController.clear();
+    _search('');
+  }
+
+  // Cálculos en tiempo real
+  double get _totalGramos => _selectedItems.fold(0, (sum, item) => sum + item.gramos);
+  double get _totalProteina => _selectedItems.fold(0, (sum, item) => sum + (item.proteina * item.gramos / 100));
+  double get _totalGrasa => _selectedItems.fold(0, (sum, item) => sum + (item.grasa * item.gramos / 100));
+  double get _totalFibra => _selectedItems.fold(0, (sum, item) => sum + (item.fibra * item.gramos / 100));
+  double get _totalCalcio => _selectedItems.fold(0, (sum, item) => sum + (item.calcio * item.gramos / 100));
+  double get _totalFosforo => _selectedItems.fold(0, (sum, item) => sum + (item.fosforo * item.gramos / 100));
+
+  void _saveDieta() async {
+    if (_selectedItems.isEmpty) return;
+    setState(() => _isSaving = true);
+
+    List<Map<String, dynamic>> itemsParaPhp = _selectedItems.map((e) => {
+      "ingrediente": e.nombre,
+      "gramos": e.gramos
+    }).toList();
+
+    final result = await _api.saveDietaBarf(widget.idAnimal, itemsParaPhp);
+    
+    setState(() => _isSaving = false);
+
+    if (result['status'] == 'success') {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Dieta BARF guardada con éxito"), backgroundColor: kGold));
+      Navigator.pop(context);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message']), backgroundColor: Colors.red));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text("Constructor BARF - ${widget.nombreAnimal}")),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: TextField(
+              controller: _searchController,
+              onChanged: _search,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(hintText: "Buscar alimento...", prefixIcon: Icon(Icons.search, color: kGold)),
+            ),
+          ),
+          
+          if (_isLoadingDb) 
+            const Padding(
+              padding: EdgeInsets.all(20.0),
+              child: Center(child: CircularProgressIndicator(color: kGold)),
+            ),
+
+          if (_searchResults.isNotEmpty)
+            Container(
+              height: 120,
+              color: Colors.black54,
+              child: ListView.builder(
+                itemCount: _searchResults.length,
+                itemBuilder: (ctx, i) {
+                  final item = _searchResults[i];
+                  return ListTile(
+                    title: Text(item.nombre, style: const TextStyle(color: Colors.white)),
+                    trailing: const Icon(Icons.add_circle, color: kGold),
+                    onTap: () => _addItem(item),
+                  );
+                },
+              ),
+            ),
+          Expanded(
+            child: _selectedItems.isEmpty
+                ? const Center(child: Text("Busca y añade alimentos para empezar", style: TextStyle(color: Colors.grey)))
+                : ListView.builder(
+                    padding: const EdgeInsets.all(15),
+                    itemCount: _selectedItems.length,
+                    itemBuilder: (ctx, i) {
+                      final item = _selectedItems[i];
+                      return Card(
+                        color: kCardBg,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: Padding(
+                          padding: const EdgeInsets.all(15),
+                          child: Row(
+                            children: [
+                              Expanded(flex: 2, child: Text(item.nombre, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white))),
+                              Expanded(
+                                flex: 1,
+                                child: TextFormField(
+                                  initialValue: item.gramos.toStringAsFixed(0),
+                                  keyboardType: TextInputType.number,
+                                  style: const TextStyle(color: kGold, fontWeight: FontWeight.bold),
+                                  decoration: const InputDecoration(suffixText: "g", suffixStyle: TextStyle(color: Colors.grey)),
+                                  onChanged: (val) {
+                                    setState(() {
+                                      item.gramos = double.tryParse(val) ?? 0.0;
+                                    });
+                                  },
+                                ),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                                onPressed: () => setState(() => _selectedItems.removeAt(i)),
+                              )
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(25),
+            decoration: BoxDecoration(color: Colors.black, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: kGold.withOpacity(0.1), blurRadius: 20)]),
+            child: Column(
+              children: [
+                const Text("Análisis Nutricional (Estimado)", style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 15),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _macroInfo("Ración", "${_totalGramos.toStringAsFixed(0)}g"),
+                    _macroInfo("Proteína", "${_totalProteina.toStringAsFixed(1)}g"),
+                    _macroInfo("Grasa", "${_totalGrasa.toStringAsFixed(1)}g"),
+                    _macroInfo("Fibra", "${_totalFibra.toStringAsFixed(1)}g"),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _macroInfo("Calcio", "${_totalCalcio.toStringAsFixed(0)}mg", isMineral: true),
+                    _macroInfo("Fósforo", "${_totalFosforo.toStringAsFixed(0)}mg", isMineral: true),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity, height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: _selectedItems.isEmpty || _isSaving ? null : _saveDieta,
+                    icon: _isSaving ? const CircularProgressIndicator(color: Colors.black) : const Icon(Icons.save),
+                    label: const Text("GUARDAR DIETA DEFINITIVA"),
+                  ),
+                )
+              ],
+            ),
+          )
+        ],
+      ),
+    );
+  }
+
+  Widget _macroInfo(String label, String val, {bool isMineral = false}) {
+    return Column(
+      children: [
+        Text(val, style: TextStyle(color: isMineral ? Colors.blueAccent : Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10)),
+      ],
     );
   }
 }

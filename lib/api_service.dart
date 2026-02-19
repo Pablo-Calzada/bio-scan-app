@@ -3,16 +3,27 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_application_1/data.dart';
 
 class ApiService {
-  // ¡IP ACTUALIZADA! Apunta a tu ordenador en la red WiFi
-  final String baseUrl = "http://192.168.1.104/BIO-SCAN"; 
+  // Asegúrate de que esta IP es la correcta de tu máquina hoy
+  final String baseUrl = "http://192.168.1.106/BIO-SCAN"; 
 
-  // --- OBTENER INGREDIENTES ---
+  // --- OBTENER INGREDIENTES PARA EL E-COMMERCE ---
   Future<List<Product>> getProductos() async {
     try {
       final response = await http.get(Uri.parse("$baseUrl/get_ingredientes.php"));
       if (response.statusCode == 200) {
         List<dynamic> body = jsonDecode(utf8.decode(response.bodyBytes));
         return body.map((dynamic item) => Product.fromJson(item)).toList();
+      }
+      return [];
+    } catch (e) { return []; }
+  }
+
+  // --- OBTENER INGREDIENTES PARA CONSTRUCTOR BARF ---
+  Future<List<dynamic>> getIngredientesBarf() async {
+    try {
+      final response = await http.get(Uri.parse("$baseUrl/get_ingredientes.php"));
+      if (response.statusCode == 200) {
+        return jsonDecode(utf8.decode(response.bodyBytes));
       }
       return [];
     } catch (e) { return []; }
@@ -32,21 +43,21 @@ class ApiService {
         }),
       );
       return jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (e) { return {"status": "error", "message": "Error de conexión: $e"}; }
+    } catch (e) { 
+      return {"status": "error", "message": "Error de conexión"}; 
+    }
   }
 
-  // --- GUARDAR PERFIL (Perro, Gato o Hurón) ---
+  // --- GUARDAR PERFIL (Unificado para todas las especies) ---
   Future<Map<String, dynamic>> savePetProfile(Map<String, dynamic> petData, String species, int idUser) async {
-    String endpoint = "save_perro.php";
-    if (species.toLowerCase() == 'gato') endpoint = "save_gato.php";
-    if (species.toLowerCase() == 'huron') endpoint = "save_huron.php";
-
-    // AÑADIMOS EL ID AL JSON QUE SE ENVÍA
+    
+    // Añadimos la especie y el ID al JSON que se envía a XAMPP
     petData['id_user'] = idUser;
+    petData['especie'] = species.toLowerCase(); 
 
     try {
       final response = await http.post(
-        Uri.parse("$baseUrl/$endpoint"),
+        Uri.parse("$baseUrl/save_animal.php"), 
         headers: {"Content-Type": "application/json; charset=UTF-8"},
         body: jsonEncode(petData), 
       );
@@ -59,6 +70,7 @@ class ApiService {
   // --- OBTENER PACIENTES ---
   Future<List<dynamic>> getPerrosPorUsuario(int idUser) async {
     try {
+      // Llamamos a la tabla unificada
       final response = await http.get(Uri.parse("$baseUrl/get_animales.php?id_user=$idUser"));
       if (response.statusCode == 200) {
         final Map<String, dynamic> body = jsonDecode(utf8.decode(response.bodyBytes));
@@ -68,6 +80,24 @@ class ApiService {
     } catch (e) { return []; }
   }
 
+  // --- GUARDAR DIETA BARF ---
+  Future<Map<String, dynamic>> saveDietaBarf(int idAnimal, List<Map<String, dynamic>> items) async {
+    try {
+      final response = await http.post(
+        Uri.parse("$baseUrl/save_dieta.php"),
+        headers: {"Content-Type": "application/json; charset=UTF-8"},
+        body: jsonEncode({
+          "id_animal": idAnimal,
+          "items": items,
+        }),
+      );
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (e) {
+      return {"status": "error", "message": "Fallo de conexión al guardar dieta"};
+    }
+  }
+
+  // --- LOGIN ---
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
       final response = await http.post(
@@ -80,4 +110,21 @@ class ApiService {
       return {"status": "error", "message": "Error de conexión"};
     }
   }
+
+  Future<List<Map<String, dynamic>>> getDietaAnimal(int idAnimal) async {
+    try {
+      final response = await http.get(Uri.parse("$baseUrl/get_dieta.php?id_animal=$idAnimal"));
+      if (response.statusCode == 200) {
+        final body = jsonDecode(utf8.decode(response.bodyBytes));
+        if (body['status'] == 'success') {
+          // Convertimos la lista dinámica en una lista de mapas
+          return List<Map<String, dynamic>>.from(body['data']);
+        }
+      }
+      return [];
+    } catch (e) {
+      return [];
+    }
+  }
+
 }
