@@ -879,8 +879,11 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 }
 
+// --- PANTALLA DE CONFIGURACIÓN CON CAMBIO DE CONTRASEÑA REAL ---
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
+  final int userId; 
+  const SettingsPage({super.key, required this.userId});
+  
   @override
   State<SettingsPage> createState() => _SettingsPageState();
 }
@@ -889,6 +892,31 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _notificaciones = true;
   bool _biometria = true;
   bool _modoOscuro = true;
+  bool _isLoadingPass = false;
+
+  final TextEditingController _nomCtrl = TextEditingController();
+  final TextEditingController _emailCtrl = TextEditingController();
+  final TextEditingController _currentPassCtrl = TextEditingController();
+  final TextEditingController _newPassCtrl = TextEditingController();
+
+  void _cambiarPassword() async {
+    if (_currentPassCtrl.text.isEmpty || _newPassCtrl.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Rellena ambos campos"), backgroundColor: Colors.orange));
+      return;
+    }
+
+    setState(() => _isLoadingPass = true);
+    final result = await ApiService().changePassword(widget.userId, _currentPassCtrl.text, _newPassCtrl.text);
+    setState(() => _isLoadingPass = false);
+
+    if (result['status'] == 'success') {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("¡Contraseña actualizada con éxito!"), backgroundColor: kGold));
+      _currentPassCtrl.clear();
+      _newPassCtrl.clear();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message']), backgroundColor: Colors.red));
+    }
+  }
 
   void _mostrarTerminos() {
     showDialog(
@@ -939,8 +967,28 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
 
-                _buildExpandableSetting(Icons.person, "Editar Perfil", "Modificar datos personales", children: [_buildInput("Nombre", ""), _buildInput("Email", ""), const SizedBox(height: 20), SizedBox(width: double.infinity, child: ElevatedButton(onPressed: (){}, style: ElevatedButton.styleFrom(backgroundColor: kGold, foregroundColor: Colors.black), child: const Text("GUARDAR CAMBIOS")))]),
-                _buildExpandableSetting(Icons.lock, "Cambiar Contraseña", "Actualizar seguridad", children: [_buildInput("Contraseña Actual", "", isPassword: true), _buildInput("Nueva Contraseña", "", isPassword: true), const SizedBox(height: 20), SizedBox(width: double.infinity, child: ElevatedButton(onPressed: (){}, style: ElevatedButton.styleFrom(backgroundColor: kGold, foregroundColor: Colors.black), child: const Text("ACTUALIZAR")))]),
+                _buildExpandableSetting(Icons.person, "Editar Perfil", "Modificar datos personales", children: [
+                  _buildInput("Nombre", _nomCtrl), 
+                  const SizedBox(height: 15),
+                  _buildInput("Email", _emailCtrl), 
+                  const SizedBox(height: 20), 
+                  SizedBox(width: double.infinity, height: 45, child: ElevatedButton(onPressed: (){}, style: ElevatedButton.styleFrom(backgroundColor: kGold, foregroundColor: Colors.black), child: const Text("GUARDAR CAMBIOS")))
+                ]),
+                
+                _buildExpandableSetting(Icons.lock, "Cambiar Contraseña", "Actualizar seguridad", children: [
+                  _buildInput("Contraseña Actual", _currentPassCtrl, isPassword: true), 
+                  const SizedBox(height: 15),
+                  _buildInput("Nueva Contraseña", _newPassCtrl, isPassword: true), 
+                  const SizedBox(height: 20), 
+                  SizedBox(
+                    width: double.infinity, height: 45, 
+                    child: ElevatedButton(
+                      onPressed: _isLoadingPass ? null : _cambiarPassword, 
+                      style: ElevatedButton.styleFrom(backgroundColor: kGold, foregroundColor: Colors.black), 
+                      child: _isLoadingPass ? const CircularProgressIndicator(color: Colors.black) : const Text("ACTUALIZAR")
+                    )
+                  )
+                ]),
 
                 const SizedBox(height: 30),
                 const Text("Preferencias", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: kGold)),
@@ -961,8 +1009,19 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Widget _buildInput(String label, String initValue, {bool isPassword = false}) {
-    return TextFormField(initialValue: initValue, obscureText: isPassword, style: const TextStyle(color: Colors.white), decoration: InputDecoration(labelText: label, labelStyle: const TextStyle(color: Colors.grey), enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Colors.grey)), focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: kGold)), filled: true, fillColor: Colors.white10));
+  Widget _buildInput(String label, TextEditingController ctrl, {bool isPassword = false}) {
+    return TextField(
+      controller: ctrl,
+      obscureText: isPassword,
+      style: const TextStyle(color: Colors.white), 
+      decoration: InputDecoration(
+        labelText: label, 
+        labelStyle: const TextStyle(color: Colors.grey), 
+        enabledBorder: const OutlineInputBorder(borderSide: BorderSide(color: Colors.grey)), 
+        focusedBorder: const OutlineInputBorder(borderSide: BorderSide(color: kGold)), 
+        filled: true, fillColor: Colors.white10
+      )
+    );
   }
 
   Widget _buildExpandableSetting(IconData icon, String title, String subtitle, {required List<Widget> children}) {
@@ -1222,7 +1281,6 @@ class _MisPacientesPageState extends State<MisPacientesPage> {
                   ),
                   trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
                   
-                  // NAVEGACIÓN MODIFICADA: Ahora lleva al Constructor BARF
                   onTap: () {
                     Navigator.push(
                       context, 
@@ -1256,8 +1314,15 @@ class _LoginPageState extends State<LoginPage> {
   bool _isLoading = false;
 
   void _handleLogin() async {
+    final emailLimpio = _emailCtrl.text.trim();
+
+    if (emailLimpio.isEmpty || _passCtrl.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Rellena todos los campos"), backgroundColor: Colors.orange));
+      return;
+    }
+
     setState(() => _isLoading = true);
-    final result = await ApiService().login(_emailCtrl.text, _passCtrl.text);
+    final result = await ApiService().login(emailLimpio, _passCtrl.text);
     setState(() => _isLoading = false);
 
     if (result['status'] == 'success') {
@@ -1266,7 +1331,7 @@ class _LoginPageState extends State<LoginPage> {
         MaterialPageRoute(builder: (c) => HomePage(userId: result['id_user'], userName: result['nombre']))
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'])));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message']), backgroundColor: Colors.red));
     }
   }
 
@@ -1274,24 +1339,29 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(30),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(Icons.pets, size: 80, color: kGold),
-              const Text("BIO-SCAN LOGIN", style: TextStyle(color: kGold, fontSize: 24, fontWeight: FontWeight.bold)),
+              const Text("BIO-SCAN", style: TextStyle(color: kGold, fontSize: 24, fontWeight: FontWeight.bold)),
               const SizedBox(height: 30),
-              TextField(controller: _emailCtrl, decoration: const InputDecoration(labelText: "Email")),
+              TextField(controller: _emailCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: "Email", prefixIcon: Icon(Icons.email, color: kGold))),
               const SizedBox(height: 15),
-              TextField(controller: _passCtrl, obscureText: true, decoration: const InputDecoration(labelText: "Contraseña")),
+              TextField(controller: _passCtrl, obscureText: true, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: "Contraseña", prefixIcon: Icon(Icons.lock, color: kGold))),
               const SizedBox(height: 30),
               SizedBox(
-                width: double.infinity,
+                width: double.infinity, height: 50,
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _handleLogin,
-                  child: _isLoading ? const CircularProgressIndicator() : const Text("ENTRAR"),
+                  child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : const Text("INICIAR SESIÓN"),
                 ),
+              ),
+              const SizedBox(height: 15),
+              TextButton(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const RecoverPasswordPage())),
+                child: const Text("¿Has olvidado tu contraseña?", style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
               ),
               TextButton(
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => const RegisterPage())),
@@ -1305,8 +1375,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-// --- CONSTRUCTOR BARF (EPIC 3) CONECTADO A BASE DE DATOS Y RECUPERACIÓN DE ESTADO ---
-
+// --- CONSTRUCTOR BARF CON PARSER CORREGIDO ---
 class IngredienteBarf {
   final String nombre;
   final double proteina, grasa, fibra, calcio, fosforo;
@@ -1320,8 +1389,7 @@ class IngredienteBarf {
 
   factory IngredienteBarf.fromJson(Map<String, dynamic> json) {
     return IngredienteBarf(
-      nombre: json['nombre'] ?? 'Desconocido',
-      // Añadimos las claves exactas de la base de datos de Carlos
+      nombre: json['nombre'] ?? json['Nombre'] ?? json['Ingrediente'] ?? 'Desconocido',
       proteina: double.tryParse(json['proteina_bruta']?.toString() ?? json['proteina']?.toString() ?? '0') ?? 0.0,
       grasa: double.tryParse(json['grasa_bruta']?.toString() ?? json['grasa']?.toString() ?? '0') ?? 0.0,
       fibra: double.tryParse(json['fibra']?.toString() ?? '0') ?? 0.0,
@@ -1358,35 +1426,25 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
   }
 
   void _cargarBaseDeDatos() async {
-    // 1. Descargamos todos los ingredientes posibles del catálogo
     final ingredientesBD = await _api.getIngredientesBarf();
-    
-    // 2. Descargamos la dieta que este animal ya tenía guardada (si la hay)
     final dietaGuardada = await _api.getDietaAnimal(widget.idAnimal);
     
     if (mounted) {
       setState(() {
-        // Llenamos el buscador con los ingredientes
         _dbIngredientes = ingredientesBD.map((e) => IngredienteBarf.fromJson(e)).toList();
-        
-        // 3. RECONSTRUIMOS LA LISTA DE SELECCIONADOS
-        _selectedItems = []; // Empezamos limpios
+        _selectedItems = []; 
         
         for (var itemGuardado in dietaGuardada) {
-          // Limpiamos los nombres (quitamos espacios y pasamos a minúsculas) para comparar sin errores
           String nombreGuardadoLimpio = itemGuardado['ingrediente'].toString().trim().toLowerCase();
 
-          // Buscamos el ingrediente en el catálogo para recuperar sus valores de proteína, calcio, etc.
           final ingCatalogo = _dbIngredientes.firstWhere(
             (ing) => ing.nombre.trim().toLowerCase() == nombreGuardadoLimpio,
-            // Si por algún motivo se borró del catálogo, creamos uno vacío para que no rompa la app
             orElse: () => IngredienteBarf(nombre: itemGuardado['ingrediente'], proteina: 0.0, grasa: 0.0, fibra: 0.0, calcio: 0.0, fosforo: 0.0),
           );
           
-          // Lo añadimos a la lista de "seleccionados" con los gramos que tenía guardados
           _selectedItems.add(
             IngredienteBarf(
-              nombre: ingCatalogo.nombre, // Mantiene el nombre bonito original de la BBDD
+              nombre: ingCatalogo.nombre, 
               proteina: ingCatalogo.proteina,
               grasa: ingCatalogo.grasa,
               fibra: ingCatalogo.fibra,
@@ -1397,7 +1455,7 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
           );
         }
         
-        _isLoadingDb = false; // Ocultamos el círculo de carga
+        _isLoadingDb = false; 
       });
     }
   }
@@ -1429,7 +1487,6 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
     _search('');
   }
 
-  // Cálculos en tiempo real
   double get _totalGramos => _selectedItems.fold(0, (sum, item) => sum + item.gramos);
   double get _totalProteina => _selectedItems.fold(0, (sum, item) => sum + (item.proteina * item.gramos / 100));
   double get _totalGrasa => _selectedItems.fold(0, (sum, item) => sum + (item.grasa * item.gramos / 100));
@@ -1584,6 +1641,69 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
         Text(val, style: TextStyle(color: isMineral ? Colors.blueAccent : Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
         Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10)),
       ],
+    );
+  }
+}
+
+class RecoverPasswordPage extends StatefulWidget {
+  const RecoverPasswordPage({super.key});
+  @override
+  State<RecoverPasswordPage> createState() => _RecoverPasswordPageState();
+}
+
+class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
+  final TextEditingController _emailCtrl = TextEditingController();
+  bool _isLoading = false;
+
+  void _handleRecovery() async {
+    if (_emailCtrl.text.isEmpty) return;
+    setState(() => _isLoading = true);
+    final result = await ApiService().recoverPassword(_emailCtrl.text);
+    setState(() => _isLoading = false);
+
+    print("Respuesta del servidor PHP: $result");
+
+    if (result['status'] == 'success') {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(result['message'] ?? "Contraseña recuperada"), 
+        backgroundColor: kGold,
+        duration: const Duration(seconds: 10), 
+      ));
+      Navigator.pop(context); 
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message']), backgroundColor: Colors.red));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text("Recuperar Contraseña")),
+      body: Padding(
+        padding: const EdgeInsets.all(30),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.lock_reset, size: 80, color: kGold),
+            const SizedBox(height: 20),
+            const Text(
+              "Introduce tu email de registro. Te generaremos una contraseña temporal y te la enviaremos por correo electrónico.", 
+              textAlign: TextAlign.center, 
+              style: TextStyle(color: Colors.white, fontSize: 14)
+            ),
+            const SizedBox(height: 30),
+            TextField(controller: _emailCtrl, style: const TextStyle(color: Colors.white), decoration: const InputDecoration(labelText: "Email", prefixIcon: Icon(Icons.email, color: kGold))),
+            const SizedBox(height: 30),
+            SizedBox(
+              width: double.infinity, height: 50,
+              child: ElevatedButton(
+                onPressed: _isLoading ? null : _handleRecovery,
+                child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : const Text("ENVIAR CONTRASEÑA"),
+              ),
+            )
+          ],
+        ),
+      ),
     );
   }
 }

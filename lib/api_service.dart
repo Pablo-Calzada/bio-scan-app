@@ -48,10 +48,40 @@ class ApiService {
     }
   }
 
+  // --- RECUPERAR CONTRASEÑA ---
+  Future<Map<String, dynamic>> recoverPassword(String email) async {
+    try {
+      final response = await http.post(
+        Uri.parse("$baseUrl/recover_password.php"),
+        headers: {"Content-Type": "application/json; charset=UTF-8"},
+        body: jsonEncode({"email": email}),
+      );
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (e) {
+      return {"status": "error", "message": "Error de conexión con el servidor"};
+    }
+  }
+
+  // --- CAMBIAR CONTRASEÑA (DESDE CONFIGURACIÓN) ---
+  Future<Map<String, dynamic>> changePassword(int userId, String currentPass, String newPass) async {
+    try {
+      final response = await http.post(
+        Uri.parse("$baseUrl/change_password.php"),
+        headers: {"Content-Type": "application/json; charset=UTF-8"},
+        body: jsonEncode({
+          "id_user": userId,
+          "current_password": currentPass,
+          "new_password": newPass
+        }),
+      );
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (e) {
+      return {"status": "error", "message": "Fallo de conexión al cambiar contraseña"};
+    }
+  }
+
   // --- GUARDAR PERFIL (Unificado para todas las especies) ---
   Future<Map<String, dynamic>> savePetProfile(Map<String, dynamic> petData, String species, int idUser) async {
-    
-    // Añadimos la especie y el ID al JSON que se envía a XAMPP
     petData['id_user'] = idUser;
     petData['especie'] = species.toLowerCase(); 
 
@@ -70,7 +100,6 @@ class ApiService {
   // --- OBTENER PACIENTES ---
   Future<List<dynamic>> getPerrosPorUsuario(int idUser) async {
     try {
-      // Llamamos a la tabla unificada
       final response = await http.get(Uri.parse("$baseUrl/get_animales.php?id_user=$idUser"));
       if (response.statusCode == 200) {
         final Map<String, dynamic> body = jsonDecode(utf8.decode(response.bodyBytes));
@@ -117,7 +146,6 @@ class ApiService {
       if (response.statusCode == 200) {
         final body = jsonDecode(utf8.decode(response.bodyBytes));
         if (body['status'] == 'success') {
-          // Convertimos la lista dinámica en una lista de mapas
           return List<Map<String, dynamic>>.from(body['data']);
         }
       }
@@ -126,5 +154,4 @@ class ApiService {
       return [];
     }
   }
-
 }

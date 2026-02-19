@@ -8,8 +8,8 @@ const kCardBg = Color(0xFF1E1E1E); // Fondo gris oscuro para tarjetas y contened
 // --- WIDGETS ESTRUCTURALES ---
 class BioScanAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showSearch;
-  final int userId;      // Añadido
-  final String userName;  // Añadido
+  final int userId;      
+  final String userName;  
 
   const BioScanAppBar({
     super.key, 
@@ -28,7 +28,7 @@ class BioScanAppBar extends StatelessWidget implements PreferredSizeWidget {
         onTap: () {
           Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(builder: (context) => HomePage(userId: userId, userName: userName)), // Parámetros pasados
+            MaterialPageRoute(builder: (context) => HomePage(userId: userId, userName: userName)), 
             (route) => false,
           );
         },
@@ -58,8 +58,8 @@ class BioScanDrawer extends StatelessWidget {
         children: [
           UserAccountsDrawerHeader(
             decoration: const BoxDecoration(color: Colors.black),
-            accountName: Text(userName, style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)), // Nombre real
-            accountEmail: Text("ID: $userId • En línea", style: const TextStyle(color: Colors.grey)), // ID real
+            accountName: Text(userName, style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)), 
+            accountEmail: Text("ID: $userId • En línea", style: const TextStyle(color: Colors.grey)), 
             currentAccountPicture: const CircleAvatar(
               backgroundColor: kGold, 
               child: Icon(Icons.person, color: Colors.black)
@@ -69,14 +69,18 @@ class BioScanDrawer extends StatelessWidget {
           _item(context, Icons.pets, "Perfil Mascota", () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName)))),
           _item(context, Icons.calculate, "Calculadora", () => Navigator.push(context, MaterialPageRoute(builder: (c) => FormularioPage(userId: userId, userName: userName)))),
           const Divider(color: Colors.grey),
-          _item(context, Icons.settings, "Configuración", () => Navigator.push(context, MaterialPageRoute(builder: (c) => const SettingsPage()))),
+          
+          // AQUÍ SE PASA EL userId A SETTINGS PAGE
+          _item(context, Icons.settings, "Configuración", () => Navigator.push(context, MaterialPageRoute(builder: (c) => SettingsPage(userId: userId)))),
           _item(context, Icons.headset_mic, "Soporte", () => Navigator.push(context, MaterialPageRoute(builder: (c) => const SupportPage()))),
+          
+          const Divider(color: Colors.grey),
+          _item(context, Icons.logout, "Cerrar Sesión", () => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (c) => const LoginPage()), (route) => false)),
         ],
       ),
     );
   }
 
-  // Método auxiliar para construir elementos de lista en el Drawer de forma limpia
   Widget _item(BuildContext ctx, IconData icon, String text, VoidCallback tap) => 
       ListTile(
         leading: Icon(icon, color: kGold), 
@@ -86,7 +90,6 @@ class BioScanDrawer extends StatelessWidget {
 }
 
 // --- COMPONENTES DE INTERFAZ (CARDS) ---
-// Tarjeta pequeña para el Dashboard (contadores)
 class DashboardCard extends StatelessWidget {
   final String title, value;
   final IconData icon;
@@ -110,7 +113,7 @@ class DashboardCard extends StatelessWidget {
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)
           ),
           const SizedBox(height: 4),
-          FittedBox( // Asegura que el texto no se desborde en pantallas pequeñas
+          FittedBox( 
             fit: BoxFit.scaleDown,
             child: Text(
               title, 
@@ -124,7 +127,6 @@ class DashboardCard extends StatelessWidget {
   }
 }
 
-// Tarjeta de constantes vitales (frecuencia cardíaca, temperatura, etc.)
 class VitalCard extends StatelessWidget {
   final String title, value;
   final IconData icon;
@@ -149,7 +151,6 @@ class VitalCard extends StatelessWidget {
   }
 }
 
-// Fila para mostrar citas u horarios de atención
 class AppointmentRow extends StatelessWidget {
   final String name, time, type;
   final IconData icon;
@@ -166,7 +167,6 @@ class AppointmentRow extends StatelessWidget {
   }
 }
 
-// Tarjeta destacada para acceder al Plan Nutricional generado
 class NutritionalPlanCard extends StatelessWidget {
   final VoidCallback onAction;
   const NutritionalPlanCard({super.key, required this.onAction});
@@ -178,7 +178,7 @@ class NutritionalPlanCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: kGold, // Fondo dorado para máxima visibilidad
+          color: kGold, 
           borderRadius: BorderRadius.circular(20),
           boxShadow: [BoxShadow(color: kGold.withOpacity(0.2), blurRadius: 10)]
         ),
@@ -194,10 +194,9 @@ class NutritionalPlanCard extends StatelessWidget {
   }
 }
 
-// Elemento de lista para el historial médico o de dietas
 class HistoryItem extends StatelessWidget {
   final String title, date, fileType;
-  final bool isGood; // Determina si requiere revisión o está correcto
+  final bool isGood; 
   final VoidCallback onView, onDownload, onDelete;
 
   const HistoryItem({
@@ -231,7 +230,6 @@ class HistoryItem extends StatelessWidget {
           children: [
             Text(date, style: const TextStyle(color: Colors.grey, fontSize: 12)),
             const SizedBox(width: 10),
-            // Badge visual si el registro necesita atención médica
             if (!isGood) const Text("Revisar", style: TextStyle(color: Colors.orange, fontSize: 12, fontWeight: FontWeight.bold)),
           ],
         ),
@@ -247,12 +245,11 @@ class HistoryItem extends StatelessWidget {
   }
 }
 
-// Tarjeta principal para las opciones de menú (Menús Diarios, Nutrición Vet, etc.)
 class MenuOptionCard extends StatelessWidget {
   final String title, subtitle, desc;
   final IconData icon;
-  final bool isWide; // Controla el ancho de la tarjeta
-  final bool isMedical; // Cambia el color a rojo si es de carácter médico/prescripción
+  final bool isWide; 
+  final bool isMedical; 
   final VoidCallback onAction;
 
   const MenuOptionCard({
@@ -268,7 +265,6 @@ class MenuOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Lógica de color dinámica según el tipo de tarjeta
     final Color themeColor = isMedical ? Colors.redAccent : Colors.blue; 
 
     return MouseRegion(
@@ -282,21 +278,18 @@ class MenuOptionCard extends StatelessWidget {
             color: kCardBg,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              // Borde más grueso y rojo si es una opción médica
               color: isMedical ? Colors.redAccent.withOpacity(0.5) : kGold.withOpacity(0.3),
               width: isMedical ? 2 : 1
             ),
           ),
           child: Row(
             children: [
-              // Icono con contenedor sombreado
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: themeColor.withOpacity(0.1), borderRadius: BorderRadius.circular(15)),
                 child: Icon(icon, size: 30, color: themeColor),
               ),
               const SizedBox(width: 15),
-              // Textos informativos
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,7 +301,7 @@ class MenuOptionCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: Colors.grey[600]), // Flecha indicadora de acción
+              Icon(Icons.chevron_right, color: Colors.grey[600]), 
             ],
           ),
         ),
