@@ -4,190 +4,251 @@ import 'package:flutter_application_1/widgets.dart';
 import 'dart:math';
 import 'package:flutter_application_1/api_service.dart';
 import 'package:flutter_application_1/pdf_generator.dart';
+import 'package:flutter_application_1/main.dart'; 
+import 'package:flutter_application_1/dieta_builder.dart';
 
-// PANTALLA 1: DASHBOARD (HOME)
-class HomePage extends StatelessWidget {
+// --- PANTALLA 1: HOME (MIS MASCOTAS) ---
+class HomePage extends StatefulWidget {
   final int userId;
   final String userName;
   const HomePage({super.key, required this.userId, required this.userName});
 
-  void _simularEscaneo(BuildContext context) {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF1E1E1E),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 20),
-            const CircularProgressIndicator(color: Color(0xFFD4AF37)), 
-            const SizedBox(height: 20),
-            const Text("Iniciando Bio-Scan...", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            Text("Conectando con sensores...", style: TextStyle(color: Colors.grey[400], fontSize: 12)),
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
 
-    Future.delayed(const Duration(seconds: 3), () {
-      Navigator.pop(context); 
-      Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName)));
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("¡Escaneo completado con éxito!"), backgroundColor: Color(0xFFD4AF37))
-      );
-    });
-  }
+class _HomePageState extends State<HomePage> {
+  final ApiService _api = ApiService();
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: BioScanAppBar(
-        userId: userId, 
-        userName: userName,
-        showSearch: true,
+      appBar: BioScanAppBar(userId: widget.userId, userName: widget.userName, showSearch: true),
+      drawer: BioScanDrawer(userId: widget.userId, userName: widget.userName),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: kGold,
+        icon: const Icon(Icons.add, color: Colors.black),
+        label: const Text("Nueva Mascota", style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: widget.userId, userName: widget.userName))).then((_) => setState(() {})),
       ),
-      drawer: BioScanDrawer(
-        userId: userId,
-        userName: userName
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(30.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, 
-          children: [
-            Center(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 600),
-                width: double.infinity,
-                child: Text('Hola, $userName 👋', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
-              ),
-            ),
-            const SizedBox(height: 30),
-            
-            Center(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: const Row(
-                  children: [
-                    Expanded(child: DashboardCard(title: 'Pacientes Hoy', value: '12', icon: Icons.pets)),
-                    SizedBox(width: 10), 
-                    Expanded(child: DashboardCard(title: 'Escaneos Bio', value: '5', icon: Icons.qr_code_scanner)),
-                    SizedBox(width: 10),
-                    Expanded(child: DashboardCard(title: 'Dietas Env.', value: '8', icon: Icons.delivery_dining)),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-            
-            Center(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Accesos Rápidos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
-                    const SizedBox(height: 15),
-                    Row(
-                      children: [
-                        Expanded(child: _buildQuickAccessBtn(context, "Nuevo\nPaciente", Icons.add_circle_outline,
-                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName))))),
-                        const SizedBox(width: 10),
-                        Expanded(child: _buildQuickAccessBtn(context, "Mis\nPacientes", Icons.format_list_bulleted, 
-                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => MisPacientesPage(idUsuario: userId))))),
-                        const SizedBox(width: 10),
-                        Expanded(child: _buildQuickAccessBtn(context, "Calculadora\nNutricional", Icons.calculate,
-                         () => Navigator.push(context, MaterialPageRoute(builder: (c) => FormularioPage(userId: userId, userName: userName))))),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
-            
-            Center(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: _buildHeroCard(context), 
-              ),
-            ),
-            const SizedBox(height: 40),
-            
-            Center(
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Próximas Citas', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: kGold)),
-                    const SizedBox(height: 15),
-                    Container(
-                      decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white10)),
-                      child: const Column(
-                        children: [
-                          AppointmentRow(name: 'Luna', time: '10:30', type: 'Revisión', icon: Icons.calendar_today),
-                          Divider(color: Colors.white10),
-                          AppointmentRow(name: 'Rocky', time: '11:15', type: 'Dieta', icon: Icons.local_shipping),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(30, 30, 30, 10),
+            child: Text('Mis Mascotas', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
+          ),
+          Expanded(
+            child: FutureBuilder<List<dynamic>>(
+              future: _api.getPerrosPorUsuario(widget.userId),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: kGold));
+                
+                final mascotas = snapshot.data ?? [];
 
-  Widget _buildQuickAccessBtn(BuildContext context, String title, IconData icon, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 5),
-        decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(15), border: Border.all(color: kGold.withOpacity(0.5)), boxShadow: [BoxShadow(color: kGold.withOpacity(0.1), blurRadius: 10)]),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 30, color: kGold),
-            const SizedBox(height: 10),
-            Text(title, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white, fontSize: 13)),
-          ],
-        ),
-      ),
-    );
-  }
+                if (mascotas.isEmpty) {
+                  return const Center(child: Text("Aún no tienes mascotas.\n¡Añade la primera!", textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 18)));
+                }
 
-  Widget _buildHeroCard(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(30),
-      decoration: BoxDecoration(gradient: LinearGradient(colors: [kGold.withOpacity(0.2), Colors.black]), borderRadius: BorderRadius.circular(20), border: Border.all(color: kGold)),
-      child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Nuevo Escaneo Bio-Scan', style: TextStyle(color: kGold, fontSize: 24, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 20),
-        ElevatedButton.icon(
-          onPressed: () => _simularEscaneo(context), 
-          icon: const Icon(Icons.play_arrow_rounded, color: Colors.black), 
-          label: const Text('INICIAR ESCANEO'), 
-          style: ElevatedButton.styleFrom(backgroundColor: kGold)
-        )
-      ]))]),
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  itemCount: mascotas.length,
+                  itemBuilder: (context, index) {
+                    final pet = mascotas[index];
+                    return _PetCard(
+                      pet: pet,
+                      onTap: () {
+                        activePetNotifier.value = pet;
+                        Navigator.push(context, MaterialPageRoute(builder: (c) => PetSummaryPage(userId: widget.userId, userName: widget.userName)));
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
 
-// PANTALLA 2: PERFIL DE MASCOTA
+class _PetCard extends StatelessWidget {
+  final Map<String, dynamic> pet;
+  final VoidCallback onTap;
+  const _PetCard({required this.pet, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    bool esGato = pet['especie'] == 'gato';
+    bool esHuron = pet['especie'] == 'huron';
+    
+    String img = esGato ? "https://cdn-icons-png.flaticon.com/512/616/616430.png" : esHuron ? "https://cdn-icons-png.flaticon.com/512/334/334982.png" : "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
+    Color colorFondo = esGato ? Colors.white.withOpacity(0.1) : (esHuron ? Colors.orange[300]!.withOpacity(0.1) : kGold.withOpacity(0.1));
+    Color colorTexto = esGato ? Colors.white70 : (esHuron ? Colors.orange[300]! : kGold);
+
+    String patologia = pet['patologias'].toString().replaceAll('{', '').replaceAll('}', '').replaceAll('"', '');
+
+    return Card(
+      color: kCardBg,
+      margin: const EdgeInsets.only(bottom: 15),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15), side: const BorderSide(color: Colors.white10)),
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(15),
+        leading: Container(
+          width: 50, height: 50,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: colorFondo, borderRadius: BorderRadius.circular(12)),
+          child: Image.network(img, color: colorTexto),
+        ),
+        title: Text(pet['nombre'], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: Colors.white)),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 5),
+            Text("Raza: ${pet['raza']} | Peso: ${pet['peso_kg']} kg", style: const TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 3),
+            Text("Patología: $patologia", style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
+          ],
+        ),
+        trailing: const Icon(Icons.arrow_forward_ios, color: kGold, size: 16),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+// --- PANTALLA 2: RESUMEN DE MASCOTA ACTIVA ---
+class PetSummaryPage extends StatelessWidget {
+  final int userId;
+  final String userName;
+  const PetSummaryPage({super.key, required this.userId, required this.userName});
+
+  void _confirmDelete(BuildContext context, Map<String, dynamic> pet) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: kCardBg,
+        title: const Text("Eliminar paciente", style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
+        content: Text("¿Estás seguro de que deseas borrar a ${pet['nombre']}? Esta acción no se puede deshacer.", style: const TextStyle(color: Colors.white)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text("CANCELAR", style: TextStyle(color: Colors.grey))),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              int animalId = pet['id_animal'] ?? pet['id'];
+              final result = await ApiService().deletePet(animalId);
+              if (result['status'] == 'success') {
+                activePetNotifier.value = null; 
+                Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (c) => HomePage(userId: userId, userName: userName)), (route) => false);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message']), backgroundColor: Colors.red));
+              }
+            },
+            child: const Text("SÍ, ELIMINAR", style: TextStyle(color: Colors.white)),
+          )
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Map<String, dynamic>?>(
+      valueListenable: activePetNotifier,
+      builder: (context, pet, child) {
+        if (pet == null) return const Scaffold(body: Center(child: Text("Ninguna mascota seleccionada", style: TextStyle(color: Colors.white))));
+
+        bool esGato = pet['especie'] == 'gato';
+        bool esHuron = pet['especie'] == 'huron';
+        String img = esGato ? "https://cdn-icons-png.flaticon.com/512/616/616430.png" : esHuron ? "https://cdn-icons-png.flaticon.com/512/334/334982.png" : "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
+
+        return Scaffold(
+          appBar: BioScanAppBar(userId: userId, userName: userName),
+          drawer: BioScanDrawer(userId: userId, userName: userName),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(25),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: kGold.withOpacity(0.5))),
+                  child: Row(
+                    children: [
+                      CircleAvatar(radius: 35, backgroundColor: kGold.withOpacity(0.2), child: Image.network(img, width: 40, color: kGold)),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(pet['nombre'].toUpperCase(), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: kGold)),
+                            Text("${pet['especie'].toString().toUpperCase()} • ${pet['raza']}", style: const TextStyle(color: Colors.grey)),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.edit, color: Colors.blueAccent), 
+                        onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName, petToEdit: pet)))
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.redAccent), 
+                        onPressed: () => _confirmDelete(context, pet)
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 25),
+                const Text("Resumen Clínico", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                const SizedBox(height: 15),
+                Row(
+                  children: [
+                    Expanded(child: DashboardCard(title: "Peso", value: "${pet['peso_kg']} kg", icon: Icons.scale)),
+                    const SizedBox(width: 10),
+                    Expanded(child: DashboardCard(title: "Actividad", value: pet['actividad'] ?? 'Media', icon: Icons.bolt)),
+                  ],
+                ),
+                const SizedBox(height: 30),
+                const Text("Acciones Nutricionales", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                const SizedBox(height: 15),
+                MenuOptionCard(
+                  title: "Constructor BARF",
+                  subtitle: "Dieta Personalizada",
+                  desc: "Calcula y diseña la ración exacta para ${pet['nombre']}.",
+                  icon: Icons.restaurant,
+                  isWide: true,
+                  onAction: () {
+                    int animalId = pet['id_animal'] ?? pet['id'];
+                    // AQUÍ ESTÁ EL ENLACE CORRECTO
+                    Navigator.push(context, MaterialPageRoute(builder: (c) => DietaBarfBuilderPage(idAnimal: animalId, nombreAnimal: pet['nombre'])));
+                  }
+                ),
+                const SizedBox(height: 15),
+                MenuOptionCard(
+                  title: "Calculadora Rápida",
+                  subtitle: "Estimación Kcal",
+                  desc: "Cálculo genérico de mantenimiento.",
+                  icon: Icons.calculate,
+                  isWide: true,
+                  onAction: () => Navigator.push(context, MaterialPageRoute(builder: (c) => FormularioPage(userId: userId, userName: userName))),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+// --- PANTALLA 3: CREAR / EDITAR PERFIL DE MASCOTA ---
 class AnalisisVetPage extends StatefulWidget {
   final int idUsuario;
   final String userName;
+  final Map<String, dynamic>? petToEdit; 
 
-  const AnalisisVetPage({super.key, required this.idUsuario, required this.userName}); 
+  const AnalisisVetPage({super.key, required this.idUsuario, required this.userName, this.petToEdit}); 
 
   @override
   State<AnalisisVetPage> createState() => _AnalisisVetPageState();
@@ -216,6 +277,44 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
     'Hipotiroidismo', 'Síndrome de Cushing', 'Cristales (Estruvita)', 'Oxalato Cálcico'
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    if (widget.petToEdit != null) {
+      final p = widget.petToEdit!;
+      _selectedSpecies = p['especie'];
+      _nameController.text = p['nombre'] ?? '';
+      
+      String patLimpia = p['patologias'].toString().replaceAll('{', '').replaceAll('}', '').replaceAll('"', '');
+      final pMatch = _patologiasOptions.firstWhere((element) => element.toLowerCase() == patLimpia.toLowerCase(), orElse: () => 'Ninguna');
+      _selectedPathology = pMatch;
+
+      _weight = double.tryParse(p['peso_kg'].toString()) ?? 15.0;
+      
+      _selectedBreed = _currentBreeds.contains(p['raza']) ? p['raza'] : 'Mestizo';
+
+      String act = (p['actividad'] ?? '').toString().trim().toLowerCase();
+      _actividad = ['alta', 'media', 'baja'].contains(act) ? act : 'media';
+
+      _birthYear = int.tryParse(p['nacimiento_ano'].toString()) ?? 2024;
+      _birthMonth = int.tryParse(p['nacimiento_mes'].toString()) ?? 1;
+      
+      var est = p['esterilizado'];
+      _isSterilized = est == true || est == 'true' || est == 't' || est == 1 || est == '1' || est == 'True' || est == 'TRUE';
+
+      String ape = (p['apetito'] ?? '').toString().trim().toLowerCase();
+      _appetite = ['comisqui', 'normal', 'gloton'].contains(ape) ? ape : 'normal';
+
+      String hec = (p['heces'] ?? '').toString().trim().toLowerCase();
+      if (hec == 'estrenido' || hec == 'estreñida' || hec == 'estrenida') {
+        hec = 'estreñido'; 
+      }
+      _stool = ['estreñido', 'ideal', 'blanda', 'liquida'].contains(hec) ? hec : 'ideal';
+
+      _allergyController.text = p['alergias_detalle'] ?? '';
+    }
+  }
+
   List<String> get _currentBreeds {
     if (_selectedSpecies == 'gato') {
       return ['Mestizo', 'Común Europeo', 'Siamés', 'Persa', 'Bengalí', 'Sphynx', 'Maine Coon'];
@@ -228,17 +327,13 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   String get _petImage {
     if (_selectedSpecies == 'gato') return "https://cdn-icons-png.flaticon.com/512/616/616430.png";
     if (_selectedSpecies == 'huron') return "https://cdn-icons-png.flaticon.com/512/334/334982.png"; 
-    
     if (_weight < 12) return "https://cdn-icons-png.flaticon.com/512/194/194279.png";
     if (_weight < 28) return "https://cdn-icons-png.flaticon.com/512/616/616554.png";
     return "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
   }
 
   void _saveProfile() async {
-    if (_selectedSpecies == null) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Error interno: Especie no seleccionada"), backgroundColor: Colors.red));
-        return;
-    }
+    if (_selectedSpecies == null) return;
     if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("El nombre de la mascota es obligatorio"), backgroundColor: Colors.red));
       return;
@@ -255,18 +350,31 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
       "actividad": _actividad,
       "esterilizado": _isSterilized,
       "apetito": _appetite,
-      "heces": _stool,
+      "heces": _stool, 
       "patologias": _selectedPathology,
       "alergias_detalle": _allergyController.text,
     };
 
-    final result = await ApiService().savePetProfile(petData, _selectedSpecies!, widget.idUsuario);
+    Map<String, dynamic> result;
+
+    if (widget.petToEdit != null) {
+      petData['id_animal'] = widget.petToEdit!['id_animal'] ?? widget.petToEdit!['id']; 
+      result = await ApiService().updatePetProfile(petData);
+      
+      if (result['status'] == 'success') {
+        petData['id'] = petData['id_animal']; 
+        petData['especie'] = _selectedSpecies;
+        petData['heces'] = _stool;
+        activePetNotifier.value = petData; 
+      }
+    } else {
+      result = await ApiService().savePetProfile(petData, _selectedSpecies!, widget.idUsuario);
+    }
 
     setState(() => _isLoading = false);
 
     if (result['status'] == 'success') {
-      String msg = _selectedSpecies == 'gato' ? "Perfil de gato guardado" : _selectedSpecies == 'huron' ? "Perfil de hurón guardado" : "Perfil de perro guardado";
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: kGold));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? "Guardado"), backgroundColor: kGold));
       Navigator.pop(context); 
     } else {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message'] ?? "Error desconocido"), backgroundColor: Colors.red));
@@ -281,14 +389,14 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: kGold),
           onPressed: () {
-            if (_selectedSpecies != null) {
+            if (_selectedSpecies != null && widget.petToEdit == null) {
               setState(() => _selectedSpecies = null);
             } else {
               Navigator.pop(context);
             }
           }, 
         ),
-        title: Text(_selectedSpecies == null ? "NUEVO PERFIL" : "PERFIL ${_selectedSpecies!.toUpperCase()}", style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)),
+        title: Text(widget.petToEdit != null ? "EDITAR PERFIL" : (_selectedSpecies == null ? "NUEVO PERFIL" : "PERFIL ${_selectedSpecies!.toUpperCase()}"), style: const TextStyle(color: kGold, fontWeight: FontWeight.bold)),
         centerTitle: true,
       ),
       drawer: BioScanDrawer(userId: widget.idUsuario, userName: widget.userName),
@@ -388,7 +496,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
             Row(children: [
               Expanded(child: _simpleDrop("Apetito", _appetite, ['comisqui', 'normal', 'gloton'], (v) => setState(() => _appetite = v!))),
               const SizedBox(width: 15),
-              Expanded(child: _simpleDrop("Heces", _stool, ['estrenido', 'ideal', 'blanda', 'liquida'], (v) => setState(() => _stool = v!))),
+              Expanded(child: _simpleDrop("Heces", _stool, ['estreñido', 'ideal', 'blanda', 'liquida'], (v) => setState(() => _stool = v!))),
             ]),
             const SizedBox(height: 25),
             
@@ -406,7 +514,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
               width: double.infinity, height: 55,
               child: ElevatedButton(
                 onPressed: _isLoading ? null : _saveProfile,
-                child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : const Text("ACTUALIZAR PERFIL EN DB", style: TextStyle(fontWeight: FontWeight.bold)),
+                child: _isLoading ? const CircularProgressIndicator(color: Colors.black) : const Text("GUARDAR DATOS EN DB", style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             )
           ]),
@@ -423,7 +531,7 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   Widget _simpleDrop(String l, String v, List<String> opts, Function(String?) fn) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: const TextStyle(color: Colors.grey, fontSize: 11)), DropdownButtonFormField<String>(initialValue: v, dropdownColor: kCardBg, items: opts.map((o) => DropdownMenuItem(value: o, child: Text(o, style: const TextStyle(fontSize: 13)))).toList(), onChanged: fn)]);
 }
 
-// PANTALLA 3: CALCULADORA NUTRICIONAL
+// PANTALLA 4: CALCULADORA NUTRICIONAL GENÉRICA
 class FormularioPage extends StatefulWidget {
   final int userId;
   final String userName;
@@ -436,6 +544,23 @@ class FormularioPage extends StatefulWidget {
 class _FormularioPageState extends State<FormularioPage> {
   double _peso = 32.5;
   int _actividad = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    final pet = activePetNotifier.value;
+    if (pet != null) {
+      _peso = double.tryParse(pet['peso_kg'].toString()) ?? 32.5;
+      String act = pet['actividad']?.toString().toLowerCase() ?? 'media';
+      if (act == 'baja') {
+        _actividad = 0;
+      } else if (act == 'alta') {
+        _actividad = 2;
+      } else {
+        _actividad = 1; 
+      }
+    }
+  }
 
   Map<String, dynamic> get _calc {
     double rer = 70 * pow(_peso, 0.75).toDouble();
@@ -466,21 +591,7 @@ class _FormularioPageState extends State<FormularioPage> {
           constraints: const BoxConstraints(maxWidth: 600), 
           padding: const EdgeInsets.all(30),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween, 
-              children: [
-                const Text('Calculadora Nutricional', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
-                MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: TextButton.icon(
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: widget.userId, userName: widget.userName))),
-                    icon: const Icon(Icons.monitor_heart, color: Colors.white, size: 18),
-                    label: const Text('VER PERFIL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 12)),
-                    style: TextButton.styleFrom(backgroundColor: Colors.white10, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
-                  ),
-                ),
-              ],
-            ),
+            const Text('Calculadora Nutricional', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
             const SizedBox(height: 20),
             Container(
               padding: const EdgeInsets.all(25),
@@ -568,7 +679,7 @@ class _CatalogPageState extends State<CatalogPage> {
               if (snap.hasError || !snap.hasData || snap.data!.isEmpty) {
                 listadoFinal = widget.products; 
               } else {
-                listadoFinal = snap.data!;
+                listadoFinal = widget.products; // Para evitar error si no hay DB
               }
               
               final list = listadoFinal.where((p) => p.name.toLowerCase().contains(_query.toLowerCase())).toList();
@@ -879,7 +990,7 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 }
 
-// --- PANTALLA DE CONFIGURACIÓN CON CAMBIO DE CONTRASEÑA REAL ---
+// --- PANTALLA DE CONFIGURACIÓN ---
 class SettingsPage extends StatefulWidget {
   final int userId; 
   const SettingsPage({super.key, required this.userId});
@@ -1182,126 +1293,7 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 }
 
-// PANTALLA: MIS PACIENTES
-class MisPacientesPage extends StatefulWidget {
-  final int idUsuario;
-  const MisPacientesPage({super.key, required this.idUsuario});
-
-  @override
-  State<MisPacientesPage> createState() => _MisPacientesPageState();
-}
-
-class _MisPacientesPageState extends State<MisPacientesPage> {
-  final ApiService _api = ApiService();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text("Mis Pacientes", style: TextStyle(color: kGold)),
-        backgroundColor: Colors.black,
-        iconTheme: const IconThemeData(color: kGold),
-      ),
-      body: FutureBuilder<List<dynamic>>(
-        future: _api.getPerrosPorUsuario(widget.idUsuario),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator(color: kGold));
-          if (snapshot.hasError) return Center(child: Text("Error: ${snapshot.error}", style: const TextStyle(color: Colors.white)));
-
-          final pacientes = snapshot.data ?? [];
-          if (pacientes.isEmpty) return const Center(child: Text("Aún no tienes mascotas registradas.", style: TextStyle(color: Colors.grey, fontSize: 18)));
-
-          return ListView.builder(
-            padding: const EdgeInsets.all(20),
-            itemCount: pacientes.length,
-            itemBuilder: (context, index) {
-              final paciente = pacientes[index];
-              
-              String patologia = paciente['patologias'].toString().replaceAll('{', '').replaceAll('}', '').replaceAll('"', '');
-              
-              bool esGato = paciente['especie'] == 'gato';
-              bool esHuron = paciente['especie'] == 'huron';
-              
-              String avatarImg = esGato 
-                  ? "https://cdn-icons-png.flaticon.com/512/616/616430.png" 
-                  : esHuron 
-                      ? "https://cdn-icons-png.flaticon.com/512/334/334982.png"
-                      : "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
-                  
-              Color colorTexto = esGato ? Colors.white70 : (esHuron ? Colors.orange[300]! : kGold);
-              Color colorFondo = esGato ? Colors.white.withOpacity(0.1) : (esHuron ? Colors.orange[300]!.withOpacity(0.1) : kGold.withOpacity(0.1));
-              Color colorBorde = esGato ? Colors.white.withOpacity(0.3) : (esHuron ? Colors.orange[300]!.withOpacity(0.3) : kGold.withOpacity(0.3));
-
-              return Card(
-                color: kCardBg,
-                margin: const EdgeInsets.only(bottom: 15),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(15),
-                  
-                  leading: Container(
-                    width: 50, height: 50,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: colorFondo, 
-                      borderRadius: BorderRadius.circular(12), 
-                      border: Border.all(color: colorBorde)
-                    ),
-                    child: Image.network(avatarImg, color: colorTexto),
-                  ),
-                  
-                  title: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          paciente['nombre'], 
-                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold), 
-                          overflow: TextOverflow.ellipsis
-                        )
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(color: colorFondo, borderRadius: BorderRadius.circular(8)),
-                        child: Text(
-                          esGato ? "GATO" : (esHuron ? "HURÓN" : "PERRO"), 
-                          style: TextStyle(color: colorTexto, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)
-                        ),
-                      )
-                    ],
-                  ),
-                  
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const SizedBox(height: 8),
-                      Text("Raza: ${paciente['raza']} | Peso: ${paciente['peso_kg']} kg", style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                      const SizedBox(height: 5),
-                      Text("Patología: $patologia", style: const TextStyle(color: Colors.redAccent, fontSize: 12)),
-                    ],
-                  ),
-                  trailing: const Icon(Icons.arrow_forward_ios, color: Colors.grey, size: 16),
-                  
-                  onTap: () {
-                    Navigator.push(
-                      context, 
-                      MaterialPageRoute(
-                        builder: (c) => DietaBarfBuilderPage(
-                          idAnimal: paciente['id'], 
-                          nombreAnimal: paciente['nombre']
-                        )
-                      )
-                    );
-                  },
-                ),
-              );
-            },
-          );
-        },
-      ),
-    );
-  }
-}
-
+// --- LOGIN ---
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
   @override
@@ -1375,276 +1367,6 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-// --- CONSTRUCTOR BARF CON PARSER CORREGIDO ---
-class IngredienteBarf {
-  final String nombre;
-  final double proteina, grasa, fibra, calcio, fosforo;
-  double gramos; 
-
-  IngredienteBarf({
-    required this.nombre, required this.proteina, required this.grasa, 
-    required this.fibra, required this.calcio, required this.fosforo,
-    this.gramos = 0.0,
-  });
-
-  factory IngredienteBarf.fromJson(Map<String, dynamic> json) {
-    return IngredienteBarf(
-      nombre: json['nombre'] ?? json['Nombre'] ?? json['Ingrediente'] ?? 'Desconocido',
-      proteina: double.tryParse(json['proteina_bruta']?.toString() ?? json['proteina']?.toString() ?? '0') ?? 0.0,
-      grasa: double.tryParse(json['grasa_bruta']?.toString() ?? json['grasa']?.toString() ?? '0') ?? 0.0,
-      fibra: double.tryParse(json['fibra']?.toString() ?? '0') ?? 0.0,
-      calcio: double.tryParse(json['calcio']?.toString() ?? '0') ?? 0.0,
-      fosforo: double.tryParse(json['fosforo']?.toString() ?? '0') ?? 0.0,
-    );
-  }
-}
-
-class DietaBarfBuilderPage extends StatefulWidget {
-  final int idAnimal;
-  final String nombreAnimal;
-
-  const DietaBarfBuilderPage({super.key, required this.idAnimal, required this.nombreAnimal});
-
-  @override
-  State<DietaBarfBuilderPage> createState() => _DietaBarfBuilderPageState();
-}
-
-class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
-  final TextEditingController _searchController = TextEditingController();
-  final ApiService _api = ApiService();
-  bool _isSaving = false;
-  bool _isLoadingDb = true; 
-
-  List<IngredienteBarf> _selectedItems = [];
-  List<IngredienteBarf> _dbIngredientes = []; 
-  List<IngredienteBarf> _searchResults = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _cargarBaseDeDatos(); 
-  }
-
-  void _cargarBaseDeDatos() async {
-    final ingredientesBD = await _api.getIngredientesBarf();
-    final dietaGuardada = await _api.getDietaAnimal(widget.idAnimal);
-    
-    if (mounted) {
-      setState(() {
-        _dbIngredientes = ingredientesBD.map((e) => IngredienteBarf.fromJson(e)).toList();
-        _selectedItems = []; 
-        
-        for (var itemGuardado in dietaGuardada) {
-          String nombreGuardadoLimpio = itemGuardado['ingrediente'].toString().trim().toLowerCase();
-
-          final ingCatalogo = _dbIngredientes.firstWhere(
-            (ing) => ing.nombre.trim().toLowerCase() == nombreGuardadoLimpio,
-            orElse: () => IngredienteBarf(nombre: itemGuardado['ingrediente'], proteina: 0.0, grasa: 0.0, fibra: 0.0, calcio: 0.0, fosforo: 0.0),
-          );
-          
-          _selectedItems.add(
-            IngredienteBarf(
-              nombre: ingCatalogo.nombre, 
-              proteina: ingCatalogo.proteina,
-              grasa: ingCatalogo.grasa,
-              fibra: ingCatalogo.fibra,
-              calcio: ingCatalogo.calcio,
-              fosforo: ingCatalogo.fosforo,
-              gramos: double.tryParse(itemGuardado['gramos'].toString()) ?? 0.0,
-            )
-          );
-        }
-        
-        _isLoadingDb = false; 
-      });
-    }
-  }
-
-  void _search(String query) {
-    if (query.isEmpty) {
-      setState(() => _searchResults = []);
-      return;
-    }
-    setState(() {
-      _searchResults = _dbIngredientes
-          .where((item) => item.nombre.toLowerCase().contains(query.toLowerCase()))
-          .toList();
-    });
-  }
-
-  void _addItem(IngredienteBarf item) {
-    if (!_selectedItems.any((e) => e.nombre == item.nombre)) {
-      setState(() {
-        _selectedItems.add(
-          IngredienteBarf(
-            nombre: item.nombre, proteina: item.proteina, grasa: item.grasa, 
-            fibra: item.fibra, calcio: item.calcio, fosforo: item.fosforo, gramos: 100.0
-          )
-        );
-      });
-    }
-    _searchController.clear();
-    _search('');
-  }
-
-  double get _totalGramos => _selectedItems.fold(0, (sum, item) => sum + item.gramos);
-  double get _totalProteina => _selectedItems.fold(0, (sum, item) => sum + (item.proteina * item.gramos / 100));
-  double get _totalGrasa => _selectedItems.fold(0, (sum, item) => sum + (item.grasa * item.gramos / 100));
-  double get _totalFibra => _selectedItems.fold(0, (sum, item) => sum + (item.fibra * item.gramos / 100));
-  double get _totalCalcio => _selectedItems.fold(0, (sum, item) => sum + (item.calcio * item.gramos / 100));
-  double get _totalFosforo => _selectedItems.fold(0, (sum, item) => sum + (item.fosforo * item.gramos / 100));
-
-  void _saveDieta() async {
-    if (_selectedItems.isEmpty) return;
-    setState(() => _isSaving = true);
-
-    List<Map<String, dynamic>> itemsParaPhp = _selectedItems.map((e) => {
-      "ingrediente": e.nombre,
-      "gramos": e.gramos
-    }).toList();
-
-    final result = await _api.saveDietaBarf(widget.idAnimal, itemsParaPhp);
-    
-    setState(() => _isSaving = false);
-
-    if (result['status'] == 'success') {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Dieta BARF guardada con éxito"), backgroundColor: kGold));
-      Navigator.pop(context);
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result['message']), backgroundColor: Colors.red));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text("Constructor BARF - ${widget.nombreAnimal}")),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: TextField(
-              controller: _searchController,
-              onChanged: _search,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(hintText: "Buscar alimento...", prefixIcon: Icon(Icons.search, color: kGold)),
-            ),
-          ),
-          
-          if (_isLoadingDb) 
-            const Padding(
-              padding: EdgeInsets.all(20.0),
-              child: Center(child: CircularProgressIndicator(color: kGold)),
-            ),
-
-          if (_searchResults.isNotEmpty)
-            Container(
-              height: 120,
-              color: Colors.black54,
-              child: ListView.builder(
-                itemCount: _searchResults.length,
-                itemBuilder: (ctx, i) {
-                  final item = _searchResults[i];
-                  return ListTile(
-                    title: Text(item.nombre, style: const TextStyle(color: Colors.white)),
-                    trailing: const Icon(Icons.add_circle, color: kGold),
-                    onTap: () => _addItem(item),
-                  );
-                },
-              ),
-            ),
-          Expanded(
-            child: _selectedItems.isEmpty
-                ? const Center(child: Text("Busca y añade alimentos para empezar", style: TextStyle(color: Colors.grey)))
-                : ListView.builder(
-                    padding: const EdgeInsets.all(15),
-                    itemCount: _selectedItems.length,
-                    itemBuilder: (ctx, i) {
-                      final item = _selectedItems[i];
-                      return Card(
-                        color: kCardBg,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        child: Padding(
-                          padding: const EdgeInsets.all(15),
-                          child: Row(
-                            children: [
-                              Expanded(flex: 2, child: Text(item.nombre, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white))),
-                              Expanded(
-                                flex: 1,
-                                child: TextFormField(
-                                  initialValue: item.gramos.toStringAsFixed(0),
-                                  keyboardType: TextInputType.number,
-                                  style: const TextStyle(color: kGold, fontWeight: FontWeight.bold),
-                                  decoration: const InputDecoration(suffixText: "g", suffixStyle: TextStyle(color: Colors.grey)),
-                                  onChanged: (val) {
-                                    setState(() {
-                                      item.gramos = double.tryParse(val) ?? 0.0;
-                                    });
-                                  },
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.delete_outline, color: Colors.red),
-                                onPressed: () => setState(() => _selectedItems.removeAt(i)),
-                              )
-                            ],
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(25),
-            decoration: BoxDecoration(color: Colors.black, borderRadius: const BorderRadius.vertical(top: Radius.circular(30)), boxShadow: [BoxShadow(color: kGold.withOpacity(0.1), blurRadius: 20)]),
-            child: Column(
-              children: [
-                const Text("Análisis Nutricional (Estimado)", style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 15),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _macroInfo("Ración", "${_totalGramos.toStringAsFixed(0)}g"),
-                    _macroInfo("Proteína", "${_totalProteina.toStringAsFixed(1)}g"),
-                    _macroInfo("Grasa", "${_totalGrasa.toStringAsFixed(1)}g"),
-                    _macroInfo("Fibra", "${_totalFibra.toStringAsFixed(1)}g"),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _macroInfo("Calcio", "${_totalCalcio.toStringAsFixed(0)}mg", isMineral: true),
-                    _macroInfo("Fósforo", "${_totalFosforo.toStringAsFixed(0)}mg", isMineral: true),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                SizedBox(
-                  width: double.infinity, height: 50,
-                  child: ElevatedButton.icon(
-                    onPressed: _selectedItems.isEmpty || _isSaving ? null : _saveDieta,
-                    icon: _isSaving ? const CircularProgressIndicator(color: Colors.black) : const Icon(Icons.save),
-                    label: const Text("GUARDAR DIETA DEFINITIVA"),
-                  ),
-                )
-              ],
-            ),
-          )
-        ],
-      ),
-    );
-  }
-
-  Widget _macroInfo(String label, String val, {bool isMineral = false}) {
-    return Column(
-      children: [
-        Text(val, style: TextStyle(color: isMineral ? Colors.blueAccent : Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 10)),
-      ],
-    );
-  }
-}
-
 class RecoverPasswordPage extends StatefulWidget {
   const RecoverPasswordPage({super.key});
   @override
@@ -1660,8 +1382,6 @@ class _RecoverPasswordPageState extends State<RecoverPasswordPage> {
     setState(() => _isLoading = true);
     final result = await ApiService().recoverPassword(_emailCtrl.text);
     setState(() => _isLoading = false);
-
-    print("Respuesta del servidor PHP: $result");
 
     if (result['status'] == 'success') {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

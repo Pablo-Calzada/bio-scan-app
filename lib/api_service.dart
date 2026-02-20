@@ -80,7 +80,7 @@ class ApiService {
     }
   }
 
-  // --- GUARDAR PERFIL (Unificado para todas las especies) ---
+  // --- GUARDAR PERFIL ---
   Future<Map<String, dynamic>> savePetProfile(Map<String, dynamic> petData, String species, int idUser) async {
     petData['id_user'] = idUser;
     petData['especie'] = species.toLowerCase(); 
@@ -109,14 +109,15 @@ class ApiService {
     } catch (e) { return []; }
   }
 
-  // --- GUARDAR DIETA BARF ---
-  Future<Map<String, dynamic>> saveDietaBarf(int idAnimal, List<Map<String, dynamic>> items) async {
+  // --- GUARDAR DIETA BARF (CON NOMBRE DE DIETA) ---
+  Future<Map<String, dynamic>> saveDietaBarf(int idAnimal, String nombreDieta, List<Map<String, dynamic>> items) async {
     try {
       final response = await http.post(
         Uri.parse("$baseUrl/save_dieta.php"),
         headers: {"Content-Type": "application/json; charset=UTF-8"},
         body: jsonEncode({
           "id_animal": idAnimal,
+          "nombre": nombreDieta, // SE ENVÍA EL NOMBRE
           "items": items,
         }),
       );
@@ -153,5 +154,32 @@ class ApiService {
     } catch (e) {
       return [];
     }
+  }
+
+  Future<Map<String, dynamic>> updatePetProfile(Map<String, dynamic> petData) async {
+    try {
+      final response = await http.post(
+        Uri.parse("$baseUrl/update_animal.php"), 
+        headers: {"Content-Type": "application/json; charset=UTF-8"},
+        body: jsonEncode(petData), 
+      );
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (e) { 
+      return {"status": "error", "message": "Fallo de conexión"}; 
+    } 
+  }
+
+  // --- ELIMINAR MASCOTA ---
+  Future<Map<String, dynamic>> deletePet(int idAnimal) async {
+    try {
+      final response = await http.post(
+        Uri.parse("$baseUrl/delete_animal.php"), 
+        headers: {"Content-Type": "application/json; charset=UTF-8"},
+        body: jsonEncode({"id_animal": idAnimal}), 
+      );
+      return jsonDecode(utf8.decode(response.bodyBytes));
+    } catch (e) { 
+      return {"status": "error", "message": "Fallo de conexión al eliminar"}; 
+    } 
   }
 }

@@ -65,15 +65,12 @@ class BioScanDrawer extends StatelessWidget {
               child: Icon(Icons.person, color: Colors.black)
             ),
           ),
-          _item(context, Icons.dashboard, "Dashboard", () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => HomePage(userId: userId, userName: userName)))),
-          _item(context, Icons.pets, "Perfil Mascota", () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName)))),
-          _item(context, Icons.calculate, "Calculadora", () => Navigator.push(context, MaterialPageRoute(builder: (c) => FormularioPage(userId: userId, userName: userName)))),
+          _item(context, Icons.pets, "Mis Mascotas", () => Navigator.pushReplacement(context, MaterialPageRoute(builder: (c) => HomePage(userId: userId, userName: userName)))),
+          _item(context, Icons.add_circle_outline, "Añadir Mascota", () => Navigator.push(context, MaterialPageRoute(builder: (c) => AnalisisVetPage(idUsuario: userId, userName: userName)))),
+          _item(context, Icons.calculate, "Calculadora General", () => Navigator.push(context, MaterialPageRoute(builder: (c) => FormularioPage(userId: userId, userName: userName)))),
           const Divider(color: Colors.grey),
-          
-          // AQUÍ SE PASA EL userId A SETTINGS PAGE
           _item(context, Icons.settings, "Configuración", () => Navigator.push(context, MaterialPageRoute(builder: (c) => SettingsPage(userId: userId)))),
           _item(context, Icons.headset_mic, "Soporte", () => Navigator.push(context, MaterialPageRoute(builder: (c) => const SupportPage()))),
-          
           const Divider(color: Colors.grey),
           _item(context, Icons.logout, "Cerrar Sesión", () => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (c) => const LoginPage()), (route) => false)),
         ],
@@ -113,7 +110,7 @@ class DashboardCard extends StatelessWidget {
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white)
           ),
           const SizedBox(height: 4),
-          FittedBox( 
+          FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               title, 
