@@ -6,6 +6,7 @@ import 'package:flutter_application_1/api_service.dart';
 import 'package:flutter_application_1/pdf_generator.dart';
 import 'package:flutter_application_1/main.dart'; 
 import 'package:flutter_application_1/dieta_builder.dart';
+import 'package:shared_preferences/shared_preferences.dart'; 
 
 // --- PANTALLA 1: HOME (MIS MASCOTAS) ---
 class HomePage extends StatefulWidget {
@@ -34,9 +35,9 @@ class _HomePageState extends State<HomePage> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(30, 30, 30, 10),
-            child: Text('Mis Mascotas', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(30, 30, 30, 10),
+            child: Text('Mis Mascotas', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: kGold)),
           ),
           Expanded(
             child: FutureBuilder<List<dynamic>>(
@@ -164,8 +165,25 @@ class PetSummaryPage extends StatelessWidget {
         bool esHuron = pet['especie'] == 'huron';
         String img = esGato ? "https://cdn-icons-png.flaticon.com/512/616/616430.png" : esHuron ? "https://cdn-icons-png.flaticon.com/512/334/334982.png" : "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
 
+        // --- CÁLCULO DE EDAD ---
+        int birthYear = int.tryParse(pet['nacimiento_ano']?.toString() ?? '2024') ?? 2024;
+        int birthMonth = int.tryParse(pet['nacimiento_mes']?.toString() ?? '1') ?? 1;
+        DateTime now = DateTime.now();
+        int ageYears = now.year - birthYear;
+        int ageMonths = now.month - birthMonth;
+        if (ageMonths < 0) {
+          ageYears--;
+          ageMonths += 12;
+        }
+        String edadTexto = ageYears > 0 ? "$ageYears años" : "$ageMonths meses";
+        if (ageYears > 0 && ageMonths > 0) {
+          edadTexto = "$ageYears a, $ageMonths m";
+        } else if (ageYears == 0 && ageMonths == 0) {
+          edadTexto = "Recién nacido";
+        }
+
         return Scaffold(
-          appBar: BioScanAppBar(userId: userId, userName: userName),
+          appBar: BioScanAppBar(userId: userId, userName: userName, showBack: true),
           drawer: BioScanDrawer(userId: userId, userName: userName),
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(25),
@@ -202,13 +220,25 @@ class PetSummaryPage extends StatelessWidget {
                 const SizedBox(height: 25),
                 const Text("Resumen Clínico", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
                 const SizedBox(height: 15),
+                
+                // --- ORDEN DE TARJETAS CORREGIDO SEGÚN EPIC 1 ---
                 Row(
                   children: [
-                    Expanded(child: DashboardCard(title: "Peso", value: "${pet['peso_kg']} kg", icon: Icons.scale)),
+                    Expanded(child: DashboardCard(title: "Peso Actual", value: "${pet['peso_kg']} kg", icon: Icons.scale)),
+                    const SizedBox(width: 10),
+                    Expanded(child: DashboardCard(title: "Edad", value: edadTexto, icon: Icons.cake)),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(child: DashboardCard(title: "Peso Objetivo", value: "${pet['objetivo_kg'] ?? pet['peso_kg']} kg", icon: Icons.track_changes)),
                     const SizedBox(width: 10),
                     Expanded(child: DashboardCard(title: "Actividad", value: pet['actividad'] ?? 'Media', icon: Icons.bolt)),
                   ],
                 ),
+                // ------------------------------------------------
+                
                 const SizedBox(height: 30),
                 const Text("Acciones Nutricionales", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
                 const SizedBox(height: 15),
@@ -220,7 +250,6 @@ class PetSummaryPage extends StatelessWidget {
                   isWide: true,
                   onAction: () {
                     int animalId = pet['id_animal'] ?? pet['id'];
-                    // AQUÍ ESTÁ EL ENLACE CORRECTO
                     Navigator.push(context, MaterialPageRoute(builder: (c) => DietaBarfBuilderPage(idAnimal: animalId, nombreAnimal: pet['nombre'])));
                   }
                 ),
@@ -260,7 +289,8 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   String _selectedBreed = 'Mestizo';
   int _birthYear = 2024;
   int _birthMonth = 1;
-  double _weight = 15.0;
+  double _peso = 15.0;
+  double _pesoObjetivo = 15.0; 
   String _actividad = 'media'; 
   bool _isSterilized = false;
   String _appetite = 'normal';
@@ -289,7 +319,8 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
       final pMatch = _patologiasOptions.firstWhere((element) => element.toLowerCase() == patLimpia.toLowerCase(), orElse: () => 'Ninguna');
       _selectedPathology = pMatch;
 
-      _weight = double.tryParse(p['peso_kg'].toString()) ?? 15.0;
+      _peso = double.tryParse(p['peso_kg'].toString()) ?? 15.0;
+      _pesoObjetivo = double.tryParse(p['objetivo_kg'].toString()) ?? _peso; 
       
       _selectedBreed = _currentBreeds.contains(p['raza']) ? p['raza'] : 'Mestizo';
 
@@ -327,8 +358,8 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
   String get _petImage {
     if (_selectedSpecies == 'gato') return "https://cdn-icons-png.flaticon.com/512/616/616430.png";
     if (_selectedSpecies == 'huron') return "https://cdn-icons-png.flaticon.com/512/334/334982.png"; 
-    if (_weight < 12) return "https://cdn-icons-png.flaticon.com/512/194/194279.png";
-    if (_weight < 28) return "https://cdn-icons-png.flaticon.com/512/616/616554.png";
+    if (_peso < 12) return "https://cdn-icons-png.flaticon.com/512/194/194279.png";
+    if (_peso < 28) return "https://cdn-icons-png.flaticon.com/512/616/616554.png";
     return "https://cdn-icons-png.flaticon.com/512/2829/2829818.png";
   }
 
@@ -346,13 +377,14 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
       "raza": _selectedBreed,
       "nacimiento_ano": _birthYear,
       "nacimiento_mes": _birthMonth,
-      "peso_kg": _weight,
+      "peso_kg": _peso,
       "actividad": _actividad,
       "esterilizado": _isSterilized,
       "apetito": _appetite,
       "heces": _stool, 
       "patologias": _selectedPathology,
       "alergias_detalle": _allergyController.text,
+      "objetivo_kg": _pesoObjetivo, 
     };
 
     Map<String, dynamic> result;
@@ -433,7 +465,8 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
       onTap: () => setState(() {
         _selectedSpecies = species;
         _selectedBreed = 'Mestizo'; 
-        _weight = species == 'gato' ? 4.0 : (species == 'huron' ? 1.0 : 15.0); 
+        _peso = species == 'gato' ? 4.0 : (species == 'huron' ? 1.0 : 15.0); 
+        _pesoObjetivo = _peso; 
       }),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 25, horizontal: 10),
@@ -476,13 +509,23 @@ class _AnalisisVetPageState extends State<AnalisisVetPage> {
             Row(children: [Expanded(child: _buildYearDropdown()), const SizedBox(width: 15), Expanded(child: _buildMonthDropdown())]),
             const SizedBox(height: 20),
             
-            _label("Peso actual: ${_weight.toStringAsFixed(1)} kg"),
+            _label("Peso actual: ${_peso.toStringAsFixed(1)} kg"),
             Slider(
-              value: _weight, 
+              value: _peso, 
               min: 0.5, 
               max: maxWeight, 
               activeColor: kGold, 
-              onChanged: (v) => setState(() => _weight = v)
+              onChanged: (v) => setState(() => _peso = v)
+            ),
+            const SizedBox(height: 10),
+            
+            _label("Peso Objetivo: ${_pesoObjetivo.toStringAsFixed(1)} kg"),
+            Slider(
+              value: _pesoObjetivo, 
+              min: 0.5, 
+              max: maxWeight, 
+              activeColor: Colors.greenAccent, 
+              onChanged: (v) => setState(() => _pesoObjetivo = v)
             ),
             const SizedBox(height: 10),
             
@@ -1318,6 +1361,13 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = false);
 
     if (result['status'] == 'success') {
+      
+      // --- LÓGICA DE GUARDADO DE SESIÓN ---
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt("userId", result['id_user']);
+      await prefs.setString("userName", result['nombre']);
+      await prefs.setString("lastActive", DateTime.now().toIso8601String());
+
       Navigator.pushReplacement(
         context, 
         MaterialPageRoute(builder: (c) => HomePage(userId: result['id_user'], userName: result['nombre']))

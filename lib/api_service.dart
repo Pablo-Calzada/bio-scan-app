@@ -109,7 +109,7 @@ class ApiService {
     } catch (e) { return []; }
   }
 
-  // --- GUARDAR DIETA BARF (CON NOMBRE DE DIETA) ---
+  // --- GUARDAR DIETA BARF ---
   Future<Map<String, dynamic>> saveDietaBarf(int idAnimal, String nombreDieta, List<Map<String, dynamic>> items) async {
     try {
       final response = await http.post(
@@ -117,7 +117,7 @@ class ApiService {
         headers: {"Content-Type": "application/json; charset=UTF-8"},
         body: jsonEncode({
           "id_animal": idAnimal,
-          "nombre": nombreDieta, // SE ENVÍA EL NOMBRE
+          "nombre": nombreDieta, 
           "items": items,
         }),
       );

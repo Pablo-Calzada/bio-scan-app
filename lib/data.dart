@@ -56,7 +56,6 @@ class PetProfile {
   final String raza, apetito, heces, patologia, alergiaDetalle;
   final double peso;
   final bool esterilizado;
-  // Edad desglosada para mayor precisión en la ración calórica
   final int anio, mes;
   PetProfile({
     required this.raza, 

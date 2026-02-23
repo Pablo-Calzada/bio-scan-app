@@ -4,7 +4,6 @@ import 'package:printing/printing.dart';
 
 // Clase encargada de la lógica de generación y previsualización de informes PDF.
 class PdfGenerator {
-  
   // Genera un reporte nutricional profesional basado en los datos calculados.
   // Requiere peso, nivel de actividad, calorías, gramos de ración y coste estimado.
   static Future<void> generarReporteNutricional({

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_application_1/screens.dart';
+import 'package:flutter_application_1/main.dart'; // Para limpiar la mascota activa
+import 'package:shared_preferences/shared_preferences.dart'; // Para el cierre de sesión
 
 // --- CONSTANTES DE DISEÑO ---
 const kGold = Color(0xFFD4AF37); // Dorado corporativo
@@ -8,12 +10,14 @@ const kCardBg = Color(0xFF1E1E1E); // Fondo gris oscuro para tarjetas y contened
 // --- WIDGETS ESTRUCTURALES ---
 class BioScanAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showSearch;
+  final bool showBack;
   final int userId;      
   final String userName;  
 
   const BioScanAppBar({
     super.key, 
     this.showSearch = false, 
+    this.showBack = false,
     required this.userId, 
     required this.userName
   });
@@ -24,6 +28,30 @@ class BioScanAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      leadingWidth: showBack ? 100 : 56,
+      leading: showBack 
+        ? Row(
+            mainAxisAlignment: MainAxisAlignment.start, 
+            children: [
+              // 1. MENÚ HAMBURGUESA (Primero, pegado al borde)
+              Builder(
+                builder: (context) => IconButton(
+                  icon: const Icon(Icons.menu, color: kGold), 
+                  onPressed: () => Scaffold.of(context).openDrawer()
+                )
+              ),
+              // 2. FLECHA DE RETROCESO (Después)
+              IconButton(
+                icon: const Icon(Icons.arrow_back, color: kGold), 
+                onPressed: () {
+                  activePetNotifier.value = null; 
+                  Navigator.pop(context);
+                }
+              ),
+            ],
+          )
+        : null, 
+        
       title: GestureDetector(
         onTap: () {
           Navigator.pushAndRemoveUntil(
@@ -32,8 +60,9 @@ class BioScanAppBar extends StatelessWidget implements PreferredSizeWidget {
             (route) => false,
           );
         },
-        child: const Text('BIO-SCAN', style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
+        child: const Text('BIO-SCAN', style: TextStyle(color: kGold, fontWeight: FontWeight.bold, letterSpacing: 1)),
       ),
+      centerTitle: true,
       iconTheme: const IconThemeData(color: kGold),
       backgroundColor: Colors.black,
       actions: showSearch 
@@ -72,7 +101,16 @@ class BioScanDrawer extends StatelessWidget {
           _item(context, Icons.settings, "Configuración", () => Navigator.push(context, MaterialPageRoute(builder: (c) => SettingsPage(userId: userId)))),
           _item(context, Icons.headset_mic, "Soporte", () => Navigator.push(context, MaterialPageRoute(builder: (c) => const SupportPage()))),
           const Divider(color: Colors.grey),
-          _item(context, Icons.logout, "Cerrar Sesión", () => Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (c) => const LoginPage()), (route) => false)),
+          
+          // --- LÓGICA DE CIERRE DE SESIÓN ACTUALIZADA ---
+          _item(context, Icons.logout, "Cerrar Sesión", () async {
+            final prefs = await SharedPreferences.getInstance();
+            await prefs.clear(); // Borra los datos guardados de sesión
+            activePetNotifier.value = null; // Limpia la mascota activa
+            
+            // Navega al login eliminando el historial para no poder volver atrás
+            Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (c) => const LoginPage()), (route) => false);
+          }),
         ],
       ),
     );

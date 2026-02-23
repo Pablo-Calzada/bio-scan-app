@@ -7,12 +7,12 @@ import 'package:flutter_application_1/main.dart';
 
 class IngredienteBarf {
   final String nombre;
-  final double proteina, grasa, fibra, calcio, fosforo;
+  final double proteina, grasa, fibra, calcio, fosforo, kcal;
   double gramos; 
 
   IngredienteBarf({
     required this.nombre, required this.proteina, required this.grasa, 
-    required this.fibra, required this.calcio, required this.fosforo,
+    required this.fibra, required this.calcio, required this.fosforo, required this.kcal,
     this.gramos = 0.0,
   });
 
@@ -24,6 +24,7 @@ class IngredienteBarf {
       fibra: double.tryParse(json['fibra']?.toString() ?? '0') ?? 0.0,
       calcio: double.tryParse(json['calcio']?.toString() ?? '0') ?? 0.0,
       fosforo: double.tryParse(json['fosforo']?.toString() ?? '0') ?? 0.0,
+      kcal: double.tryParse(json['calorias']?.toString() ?? json['kcal']?.toString() ?? json['energia']?.toString() ?? '0') ?? 0.0,
     );
   }
 }
@@ -69,7 +70,7 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
       String act = pet['actividad']?.toString().toLowerCase() ?? 'media';
       int indexAct = act == 'baja' ? 0 : (act == 'alta' ? 2 : 1);
       double rer = 70 * pow(_pesoMascota, 0.75).toDouble();
-      _racionObjetivo = (rer * [1.2, 1.5, 1.8][indexAct]) / 3.5; 
+      _racionObjetivo = ((rer * [1.2, 1.5, 1.8][indexAct]) / 3.5).roundToDouble(); 
     }
   }
 
@@ -84,30 +85,33 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
 
         for (var row in dietaRaw) {
           String nombreD = row['nombre'] ?? 'Dieta Base';
-          String nombreIngLimpio = row['ingrediente'].toString().trim().toLowerCase();
-
-          final ingCatalogo = _dbIngredientes.firstWhere(
-            (ing) => ing.nombre.trim().toLowerCase() == nombreIngLimpio,
-            orElse: () => IngredienteBarf(nombre: row['ingrediente'], proteina: 0.0, grasa: 0.0, fibra: 0.0, calcio: 0.0, fosforo: 0.0),
-          );
-
+          
+          // BLINDAJE: Siempre creamos la dieta en el mapa para que aparezca la pestaña
           if (!_dietasGuardadas.containsKey(nombreD)) {
             _dietasGuardadas[nombreD] = [];
           }
 
-          // --- ESCUDO ANTIDUPLICADOS ---
-          // Comprobamos si el ingrediente ya existe en esta dieta antes de añadirlo
-          bool yaExiste = _dietasGuardadas[nombreD]!.any((item) => item.nombre == ingCatalogo.nombre);
-          
-          if (!yaExiste) {
-            _dietasGuardadas[nombreD]!.add(
-              IngredienteBarf(
-                nombre: ingCatalogo.nombre, 
-                proteina: ingCatalogo.proteina, grasa: ingCatalogo.grasa, fibra: ingCatalogo.fibra,
-                calcio: ingCatalogo.calcio, fosforo: ingCatalogo.fosforo,
-                gramos: double.tryParse(row['gramos'].toString()) ?? 0.0,
-              )
+          // Solo procesamos el ingrediente si no es null 
+          if (row['ingrediente'] != null) {
+            String nombreIngLimpio = row['ingrediente'].toString().trim().toLowerCase();
+
+            final ingCatalogo = _dbIngredientes.firstWhere(
+              (ing) => ing.nombre.trim().toLowerCase() == nombreIngLimpio,
+              orElse: () => IngredienteBarf(nombre: row['ingrediente'], proteina: 0.0, grasa: 0.0, fibra: 0.0, calcio: 0.0, fosforo: 0.0, kcal: 0.0),
             );
+
+            bool yaExiste = _dietasGuardadas[nombreD]!.any((item) => item.nombre == ingCatalogo.nombre);
+            
+            if (!yaExiste) {
+              _dietasGuardadas[nombreD]!.add(
+                IngredienteBarf(
+                  nombre: ingCatalogo.nombre, 
+                  proteina: ingCatalogo.proteina, grasa: ingCatalogo.grasa, fibra: ingCatalogo.fibra,
+                  calcio: ingCatalogo.calcio, fosforo: ingCatalogo.fosforo, kcal: ingCatalogo.kcal,
+                  gramos: double.tryParse(row['gramos'].toString()) ?? 0.0,
+                )
+              );
+            }
           }
         }
 
@@ -129,7 +133,7 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
         _nombreDietaController.text = nombreDieta;
         _selectedItems = _dietasGuardadas[nombreDieta]!.map((e) => IngredienteBarf(
           nombre: e.nombre, proteina: e.proteina, grasa: e.grasa, 
-          fibra: e.fibra, calcio: e.calcio, fosforo: e.fosforo, gramos: e.gramos
+          fibra: e.fibra, calcio: e.calcio, fosforo: e.fosforo, kcal: e.kcal, gramos: e.gramos
         )).toList();
       }
     });
@@ -165,7 +169,7 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
         _selectedItems.add(
           IngredienteBarf(
             nombre: item.nombre, proteina: item.proteina, grasa: item.grasa, 
-            fibra: item.fibra, calcio: item.calcio, fosforo: item.fosforo, gramos: 100.0
+            fibra: item.fibra, calcio: item.calcio, fosforo: item.fosforo, kcal: item.kcal, gramos: 100.0
           )
         );
       });
@@ -174,12 +178,24 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
     _search('');
   }
 
+  // --- MOTOR DE CÁLCULO ---
   double get _totalGramos => _selectedItems.fold(0, (sum, item) => sum + item.gramos);
+  double get _totalKcal => _selectedItems.fold(0, (sum, item) => sum + (item.kcal * item.gramos / 100));
   double get _totalProteina => _selectedItems.fold(0, (sum, item) => sum + (item.proteina * item.gramos / 100));
   double get _totalGrasa => _selectedItems.fold(0, (sum, item) => sum + (item.grasa * item.gramos / 100));
   double get _totalFibra => _selectedItems.fold(0, (sum, item) => sum + (item.fibra * item.gramos / 100));
   double get _totalCalcio => _selectedItems.fold(0, (sum, item) => sum + (item.calcio * item.gramos / 100));
   double get _totalFosforo => _selectedItems.fold(0, (sum, item) => sum + (item.fosforo * item.gramos / 100));
+
+  double get _protPorKg => _pesoMascota > 0 ? _totalProteina / _pesoMascota : 0;
+  double get _kcalPorKg => _pesoMascota > 0 ? _totalKcal / _pesoMascota : 0;
+
+  double get _porcentajeRacion {
+    if (_racionObjetivo <= 0) return 0.0;
+    if (_totalGramos.round() == _racionObjetivo.round()) return 100.0;
+    double pct = (_totalGramos / _racionObjetivo) * 100;
+    return double.parse(pct.toStringAsFixed(1)); 
+  }
 
   void _saveDieta() async {
     if (_selectedItems.isEmpty) return;
@@ -209,7 +225,7 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
 
   @override
   Widget build(BuildContext context) {
-    bool racionAlcanzada = _totalGramos >= _racionObjetivo && _racionObjetivo > 0;
+    bool racionAlcanzada = _totalGramos.round() >= _racionObjetivo.round() && _racionObjetivo > 0;
 
     return Scaffold(
       appBar: AppBar(title: Text("Formular: ${widget.nombreAnimal}")),
@@ -341,6 +357,7 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
                                   padding: const EdgeInsets.symmetric(horizontal: 5),
                                   decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(8)),
                                   child: TextFormField(
+                                    key: ObjectKey(item), 
                                     initialValue: item.gramos.toStringAsFixed(0),
                                     keyboardType: TextInputType.number,
                                     textAlign: TextAlign.center,
@@ -374,25 +391,35 @@ class _DietaBarfBuilderPageState extends State<DietaBarfBuilderPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text("Análisis Actual", style: TextStyle(color: kGold, fontWeight: FontWeight.bold)),
-                    Text("${_totalGramos.toStringAsFixed(0)} g", style: TextStyle(color: racionAlcanzada ? Colors.green : Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                    Text("Total: ${_totalGramos.toStringAsFixed(0)} g", style: TextStyle(color: racionAlcanzada ? Colors.green : Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: kCardBg, borderRadius: BorderRadius.circular(8)),
+                      child: Text(
+                        _porcentajeRacion == 100.0 ? "100% Objetivo" : "${_porcentajeRacion.toStringAsFixed(1)} % Objetivo", 
+                        style: const TextStyle(color: kGold, fontSize: 12, fontWeight: FontWeight.bold)
+                      ),
+                    )
                   ],
                 ),
                 const SizedBox(height: 15),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _macroInfo("Proteína", "${_totalProteina.toStringAsFixed(1)}g", Icons.fitness_center),
-                    _macroInfo("Grasa", "${_totalGrasa.toStringAsFixed(1)}g", Icons.opacity), 
-                    _macroInfo("Fibra", "${_totalFibra.toStringAsFixed(1)}g", Icons.spa),
+                    _macroInfo("Kcal", _totalKcal.toStringAsFixed(2), Icons.local_fire_department),
+                    _macroInfo("Proteína", "${_totalProteina.toStringAsFixed(2)}g", Icons.fitness_center),
+                    _macroInfo("Grasa", "${_totalGrasa.toStringAsFixed(2)}g", Icons.opacity), 
                   ],
                 ),
                 const SizedBox(height: 10),
+                const Divider(color: Colors.white10),
+                const SizedBox(height: 5),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _macroInfo("Calcio", "${_totalCalcio.toStringAsFixed(0)}mg", Icons.science, isMineral: true),
-                    _macroInfo("Fósforo", "${_totalFosforo.toStringAsFixed(0)}mg", Icons.science, isMineral: true),
+                    _macroInfo("Prot/Kg", "${_protPorKg.toStringAsFixed(2)}g", Icons.pets, isMineral: true),
+                    _macroInfo("Calcio", "${_totalCalcio.toStringAsFixed(2)}mg", Icons.science, isMineral: true),
+                    _macroInfo("Fósforo", "${_totalFosforo.toStringAsFixed(2)}mg", Icons.science, isMineral: true),
                   ],
                 ),
                 const SizedBox(height: 20),
