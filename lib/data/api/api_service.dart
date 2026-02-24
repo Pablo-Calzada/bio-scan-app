@@ -1,157 +1,238 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import 'package:flutter_application_1/data.dart';
 
 class ApiService {
-  // Asegúrate de que esta IP es la correcta de tu máquina hoy
-  final String baseUrl = "http://192.168.1.106/BIO-SCAN"; 
+  final String baseUrl = const String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://127.0.0.1:8000/api/v1',
+  );
 
-  // --- OBTENER INGREDIENTES PARA EL E-COMMERCE ---
-  Future<List<Product>> getProductos() async {
-    try {
-      final response = await http.get(Uri.parse("$baseUrl/get_ingredientes.php"));
-      if (response.statusCode == 200) {
-        List<dynamic> body = jsonDecode(utf8.decode(response.bodyBytes));
-        return body.map((dynamic item) => Product.fromJson(item)).toList();
-      }
-      return [];
-    } catch (e) { return []; }
-  }
+  static const Duration _timeout = Duration(seconds: 20);
 
-  // --- OBTENER INGREDIENTES PARA CONSTRUCTOR BARF ---
-  Future<List<dynamic>> getIngredientesBarf() async {
-    try {
-      final response = await http.get(Uri.parse("$baseUrl/get_ingredientes.php"));
-      if (response.statusCode == 200) {
-        return jsonDecode(utf8.decode(response.bodyBytes));
-      }
-      return [];
-    } catch (e) { return []; }
-  }
+  // =====================================================
+  // AUTH
+  // =====================================================
 
-  // --- REGISTRO DE USUARIO ---
-  Future<Map<String, dynamic>> registerUser(
-      String nombre, String email, String password, String dni, 
-      {String apellido1 = '-', String apellido2 = '-'}) async {
-    try {
-      final response = await http.post(
-        Uri.parse("$baseUrl/save_user.php"),
-        headers: {"Content-Type": "application/json; charset=UTF-8"},
-        body: jsonEncode({
-          "nombre": nombre, "email": email, "password": password, 
-          "dni": dni, "apellido_1": apellido1, "apellido_2": apellido2
-        }),
-      );
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (e) { 
-      return {"status": "error", "message": "Error de conexión"}; 
-    }
-  }
-
-  // --- RECUPERAR CONTRASEÑA ---
-  Future<Map<String, dynamic>> recoverPassword(String email) async {
-    try {
-      final response = await http.post(
-        Uri.parse("$baseUrl/recover_password.php"),
-        headers: {"Content-Type": "application/json; charset=UTF-8"},
-        body: jsonEncode({"email": email}),
-      );
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (e) {
-      return {"status": "error", "message": "Error de conexión con el servidor"};
-    }
-  }
-
-  // --- CAMBIAR CONTRASEÑA (DESDE CONFIGURACIÓN) ---
-  Future<Map<String, dynamic>> changePassword(int userId, String currentPass, String newPass) async {
-    try {
-      final response = await http.post(
-        Uri.parse("$baseUrl/change_password.php"),
-        headers: {"Content-Type": "application/json; charset=UTF-8"},
-        body: jsonEncode({
-          "id_user": userId,
-          "current_password": currentPass,
-          "new_password": newPass
-        }),
-      );
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (e) {
-      return {"status": "error", "message": "Fallo de conexión al cambiar contraseña"};
-    }
-  }
-
-  // --- GUARDAR PERFIL (Unificado para todas las especies) ---
-  Future<Map<String, dynamic>> savePetProfile(Map<String, dynamic> petData, String species, int idUser) async {
-    petData['id_user'] = idUser;
-    petData['especie'] = species.toLowerCase(); 
-
-    try {
-      final response = await http.post(
-        Uri.parse("$baseUrl/save_animal.php"), 
-        headers: {"Content-Type": "application/json; charset=UTF-8"},
-        body: jsonEncode(petData), 
-      );
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (e) { 
-      return {"status": "error", "message": "Fallo al conectar con $baseUrl"}; 
-    } 
-  }
-
-  // --- OBTENER PACIENTES ---
-  Future<List<dynamic>> getPerrosPorUsuario(int idUser) async {
-    try {
-      final response = await http.get(Uri.parse("$baseUrl/get_animales.php?id_user=$idUser"));
-      if (response.statusCode == 200) {
-        final Map<String, dynamic> body = jsonDecode(utf8.decode(response.bodyBytes));
-        return body['status'] == 'success' ? body['data'] : [];
-      }
-      return [];
-    } catch (e) { return []; }
-  }
-
-  // --- GUARDAR DIETA BARF ---
-  Future<Map<String, dynamic>> saveDietaBarf(int idAnimal, List<Map<String, dynamic>> items) async {
-    try {
-      final response = await http.post(
-        Uri.parse("$baseUrl/save_dieta.php"),
-        headers: {"Content-Type": "application/json; charset=UTF-8"},
-        body: jsonEncode({
-          "id_animal": idAnimal,
-          "items": items,
-        }),
-      );
-      return jsonDecode(utf8.decode(response.bodyBytes));
-    } catch (e) {
-      return {"status": "error", "message": "Fallo de conexión al guardar dieta"};
-    }
-  }
-
-  // --- LOGIN ---
   Future<Map<String, dynamic>> login(String email, String password) async {
+    return _postJson(
+      'login',
+      body: {
+        'email': email.trim(),
+        'password': password,
+      },
+    );
+  }
+
+  /// ✅ Registro REAL (Laravel): POST /api/v1/register
+  /// IMPORTANTE: En tu BD 'usuarios', apellido_1 y apellido_2 son NOT NULL,
+  /// así que aquí los hacemos obligatorios y los enviamos siempre.
+  Future<Map<String, dynamic>> register({
+    required String dni,
+    required String nombre,
+    required String apellido1,
+    required String apellido2,
+    required String email,
+    required String password,
+  }) async {
+    return _postJson(
+      'register',
+      body: {
+        'dni': dni.trim(),
+        'nombre': nombre.trim(),
+        'apellido_1': apellido1.trim(),
+        'apellido_2': apellido2.trim(),
+        'email': email.trim(),
+        'password': password,
+      },
+    );
+  }
+
+  /// (Aún no implementado en tu API)
+  Future<Map<String, dynamic>> recoverPassword(String email) async {
+    return {
+      'status': 'error',
+      'message': 'Recuperación de contraseña no implementada en la API Laravel.',
+    };
+  }
+
+  // =====================================================
+  // ANIMALES
+  // =====================================================
+
+  Future<Map<String, dynamic>> getMyPets({required dynamic userId}) async {
+    final res = await _get('animales', query: {'id_user': '$userId'});
+
+    if ((res['status'] ?? '') == 'success' && res['animales'] is List) {
+      return {'status': 'success', 'data': res['animales']};
+    }
+    return res;
+  }
+
+  Future<Map<String, dynamic>> createPet({
+    required dynamic userId,
+    required String name,
+    required String species,
+    String? breed,
+    String? age,
+    String? weight,
+  }) async {
+    final body = <String, dynamic>{
+      'id_user': int.tryParse('$userId') ?? userId,
+      'nombre': name,
+      'especie': species,
+    };
+
+    if (breed != null && breed.trim().isNotEmpty) {
+      body['raza'] = breed.trim();
+    }
+
+    final w = double.tryParse((weight ?? '').replaceAll(',', '.'));
+    if (w != null) {
+      body['peso_kg'] = w;
+    }
+
+    return _postJson('animales', body: body);
+  }
+
+  // =====================================================
+  // DIETAS (si las usas)
+  // =====================================================
+
+  Future<Map<String, dynamic>> getDietas({required dynamic animalId}) async {
+    return _get('dietas', query: {'id_animal': '$animalId'});
+  }
+
+  Future<Map<String, dynamic>> createDieta({
+    required dynamic animalId,
+    required String nombre,
+    String? descripcion,
+  }) async {
+    final body = <String, dynamic>{
+      'id_animal': int.tryParse('$animalId') ?? animalId,
+      'nombre': nombre,
+    };
+    if (descripcion != null && descripcion.trim().isNotEmpty) {
+      body['descripcion'] = descripcion.trim();
+    }
+    return _postJson('dietas', body: body);
+  }
+
+  Future<Map<String, dynamic>> addDietaItem({
+    required dynamic dietaId,
+    required String ingrediente,
+    required num gramos,
+  }) async {
+    return _postJson(
+      'dietas/$dietaId/items',
+      body: {
+        'ingrediente': ingrediente,
+        'gramos': gramos,
+      },
+    );
+  }
+
+  // =====================================================
+  // HTTP helpers
+  // =====================================================
+
+  Uri _uri(String path, {Map<String, String>? query}) {
+    final cleanedBase =
+        baseUrl.endsWith('/') ? baseUrl.substring(0, baseUrl.length - 1) : baseUrl;
+    final cleanedPath = path.startsWith('/') ? path.substring(1) : path;
+    final full = '$cleanedBase/$cleanedPath';
+    return Uri.parse(full).replace(queryParameters: query);
+  }
+
+  Future<Map<String, dynamic>> _get(
+    String path, {
+    Map<String, String>? query,
+  }) async {
     try {
-      final response = await http.post(
-        Uri.parse("$baseUrl/login.php"),
-        headers: {"Content-Type": "application/json; charset=UTF-8"},
-        body: jsonEncode({"email": email, "password": password}),
-      );
-      return jsonDecode(utf8.decode(response.bodyBytes));
+      final res = await http.get(_uri(path, query: query)).timeout(_timeout);
+      return _decodeResponse(res);
     } catch (e) {
-      return {"status": "error", "message": "Error de conexión"};
+      return _error('Error de red (GET): $e');
     }
   }
 
-  Future<List<Map<String, dynamic>>> getDietaAnimal(int idAnimal) async {
+  Future<Map<String, dynamic>> _postJson(
+    String path, {
+    required Map<String, dynamic> body,
+    Map<String, String>? headers,
+  }) async {
     try {
-      final response = await http.get(Uri.parse("$baseUrl/get_dieta.php?id_animal=$idAnimal"));
-      if (response.statusCode == 200) {
-        final body = jsonDecode(utf8.decode(response.bodyBytes));
-        if (body['status'] == 'success') {
-          return List<Map<String, dynamic>>.from(body['data']);
-        }
-      }
-      return [];
+      final res = await http
+          .post(
+            _uri(path),
+            headers: {
+              'Content-Type': 'application/json; charset=UTF-8',
+              ...(headers ?? {}),
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(_timeout);
+
+      return _decodeResponse(res);
     } catch (e) {
-      return [];
+      return _error('Error de red (POST): $e');
     }
+  }
+
+  Map<String, dynamic> _decodeResponse(http.Response res) {
+    final raw = res.body.trim();
+
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      final parsed = _tryParseJson(raw);
+      if (parsed != null) {
+        return _normalize(parsed, fallbackMessage: 'Error HTTP ${res.statusCode}');
+      }
+      return _error('Error HTTP ${res.statusCode}: ${_short(raw)}');
+    }
+
+    final parsed = _tryParseJson(raw);
+    if (parsed == null) {
+      return _error('Respuesta no válida del servidor: ${_short(raw)}');
+    }
+
+    return _normalize(parsed);
+  }
+
+  Map<String, dynamic> _normalize(
+    Map<String, dynamic> data, {
+    String? fallbackMessage,
+  }) {
+    if (!data.containsKey('status')) {
+      data['status'] = 'success';
+    }
+
+    final status = (data['status'] ?? '').toString();
+    if (status != 'success' && !data.containsKey('message')) {
+      data['message'] = fallbackMessage ?? 'Error desconocido';
+    }
+
+    return data;
+  }
+
+  Map<String, dynamic>? _tryParseJson(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return decoded;
+      if (decoded is List) return {'status': 'success', 'data': decoded};
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Map<String, dynamic> _error(String message) {
+    return {
+      'status': 'error',
+      'message': message,
+    };
+  }
+
+  String _short(String s) {
+    if (s.length <= 180) return s;
+    return '${s.substring(0, 180)}...';
   }
 }
